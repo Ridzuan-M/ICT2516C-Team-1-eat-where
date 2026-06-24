@@ -32,7 +32,7 @@ package "2. CI — dev branch  (HEAVY gate: dev.yml)" {
   rectangle "Code hygiene\nruff + ruff format\nbandit | eslint" as L
   rectangle "Tests\npytest | vitest" as T
   rectangle "Compose validate" as V
-  rectangle "Security scans\nGitleaks | pip-audit | npm audit\nCodeQL (SAST) | Hadolint | Trivy" as S
+  rectangle "Security scans\nGitleaks | pip-audit | npm audit\nBandit (SAST) | Hadolint | Trivy" as S
 }
 C --> L
 C --> T

@@ -18,17 +18,22 @@ where work is integrated and fast where it is released:
 
 | Branch | Workflow | Trigger | Checks | Purpose |
 |--------|----------|---------|--------|---------|
-| `dev` | [`dev.yml`](../.github/workflows/dev.yml) | push/PR to `dev` + weekly schedule | **Heavy:** code hygiene (ruff + ruff-format + bandit + eslint), tests, compose validation, **and the full security suite** (Gitleaks, pip-audit, npm audit, CodeQL, Hadolint, Trivy) | Catch quality and security problems early, on the integration branch. |
+| `dev` | [`dev.yml`](../.github/workflows/dev.yml) | push/PR to `dev` + weekly schedule | **Heavy:** code hygiene (ruff + ruff-format + bandit + eslint), tests, compose validation, **and the full security suite** (Gitleaks, pip-audit, npm audit, Hadolint, Trivy) | Catch quality and security problems early, on the integration branch. |
 | `main` | [`main.yml`](../.github/workflows/main.yml) | push/PR to `main` + manual | **Lean:** lint, tests, compose validation, Gitleaks, Trivy — then **deploy** on push | Fast confirmation of already-vetted code, then ship to the VM. |
 
 Flow: feature branch → **PR into `dev`** (heavy gate) → merge → **PR `dev` → `main`**
 (lean gate + code-owner review) → merge → **auto-deploy** to EC2.
 
 **Security scan locations.** The full set of security scans runs in the `dev`
-workflow ([`dev.yml`](../.github/workflows/dev.yml)) — Gitleaks (secrets), Bandit +
-CodeQL (SAST), pip-audit + npm audit (dependencies), Hadolint (container config),
+workflow ([`dev.yml`](../.github/workflows/dev.yml)) — Gitleaks (secrets), Bandit
+(Python SAST), pip-audit + npm audit (dependencies), Hadolint (container config),
 and Trivy (image CVEs). `main.yml` re-runs the fast subset (Gitleaks + Trivy) on
 the exact artifact it deploys.
+
+> **Note on CodeQL:** GitHub's CodeQL code-scanning requires GitHub Advanced
+> Security, which is not available on free **private** repositories. Python SAST
+> is therefore provided by **Bandit**; CodeQL can be added if the repository is
+> made public or GitHub Advanced Security is enabled.
 
 The diagram source is [`diagrams/secure-pipeline.puml`](diagrams/secure-pipeline.puml)
 (PlantUML). Render it to SVG/PNG for the report with the PlantUML CLI, the
@@ -93,8 +98,8 @@ owner approves.
 |------|-----------|-------------------|
 | **Gitleaks** | Secret scanner over the full git history. | Hard-coded credentials in the repo — **SR-10**. Backstops the local hook. |
 | **pip-audit** | Checks Python dependencies against the vulnerability database (PyPA/OSV). | Known-vulnerable backend libraries — software supply-chain risk (**§9.2**, OWASP A03:2025). |
-| **npm audit** | Checks JavaScript dependencies for known advisories. | Known-vulnerable frontend libraries — supply-chain risk (**§9.2**). |
-| **CodeQL** | Static Application Security Testing (SAST); semantic code analysis for vulnerability patterns. | Injection (SQLi/XSS), unsafe data flows, and other code-level flaws — **SR-04**. |
+| **npm audit** | Checks **production** JavaScript dependencies for known advisories (`--omit=dev`). | Known-vulnerable frontend libraries that ship to production — supply-chain risk (**§9.2**). |
+| **Bandit** | Python SAST — flags insecure code patterns (eval, weak crypto, hard-coded secrets, etc.). | Injection and other code-level flaws in the backend — **SR-04**. (Runs in the backend-quality job.) |
 | **Hadolint** | Dockerfile linter for best practices. | Insecure container builds — e.g. running as root, unpinned base images (**§7**). |
 | **Trivy** | Container image vulnerability scanner. | Vulnerable OS packages/libraries baked into images; fails the build on **fixable** HIGH/CRITICAL CVEs (**§7**, **§9.2**). |
 

@@ -17,7 +17,6 @@ concurrency:
 
 permissions:
   contents: read
-  security-events: write   # CodeQL upload
 
 jobs:
   # ---------- Code hygiene & best practice ----------
@@ -145,25 +144,18 @@ jobs:
           node-version: "20"
       - run: |
           if [ -f frontend/package-lock.json ]; then
-            cd frontend && npm audit --audit-level=high
+            # Audit production deps only — dev tooling (vite/vitest/esbuild) is
+            # not shipped; the deployed frontend is a static build.
+            cd frontend && npm audit --omit=dev --audit-level=high
           else
             echo "No frontend lockfile yet — skipping."
           fi
 
-  codeql:
-    name: CodeQL (SAST)
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [python, javascript-typescript]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
-        with:
-          languages: ${{ matrix.language }}
-      - uses: github/codeql-action/autobuild@v3
-      - uses: github/codeql-action/analyze@v3
+  # NOTE: CodeQL code-scanning was removed — it requires GitHub Advanced
+  # Security, which is not available on free *private* repositories (the SARIF
+  # upload fails with "Resource not accessible by integration"). Python SAST is
+  # covered by Bandit (backend-quality job). Re-add CodeQL if this repo becomes
+  # public or GitHub Advanced Security is enabled.
 
   dockerfile-lint:
     name: Hadolint (Dockerfiles)
