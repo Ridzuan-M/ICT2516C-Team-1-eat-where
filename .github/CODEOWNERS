@@ -1,0 +1,37 @@
+# CODEOWNERS — routes pull-request reviews by component.
+# This distributes review across all team members and generates
+# per-member contribution evidence (D2 §2.2) via PR review history.
+#
+# Group 1 members:
+#   Nicholas Kuek (2303625)                      -> @nicholaskuekX
+#   Chua Yi Heng Jonathan (2504051)              -> @jcgthb97
+#   Mohammad Safwan Bin Khairel Bohari (2300432) -> @GiddyTwoShoes
+#   Augustine Chan Yi Ren (2300411)              -> @augustinecyr
+#   Teo Kian Sin (2570415)                       -> @teoks
+#   Muhammad Ridzuan Bin Mokhtar (2403790)       -> @Ridzuan-M
+#   Kyaw Thiri Thar (2403865)                    -> @kyaw
+
+# Default — any change needs at least one listed owner's review
+*                       @nicholaskuekX @jcgthb97
+
+# Infrastructure / containers
+/docker-compose.yml     @GiddyTwoShoes
+/nginx/                 @GiddyTwoShoes
+/backend/Dockerfile     @GiddyTwoShoes
+/frontend/Dockerfile    @GiddyTwoShoes
+
+# CI/CD & security pipelines
+/.github/workflows/     @Ridzuan-M
+
+# Backend application
+/backend/app/api/       @augustinecyr
+/backend/app/core/      @augustinecyr
+/backend/app/models/    @teoks
+/backend/app/schemas/   @teoks
+/backend/tests/         @teoks
+
+# Frontend
+/frontend/              @kyaw
+
+# Docs & diagrams
+/docs/                  @jcgthb97

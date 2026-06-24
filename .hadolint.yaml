@@ -1,0 +1,10 @@
+# Hadolint configuration.
+# DL3018: "pin versions in apk add". We intentionally allow unpinned apk
+# packages (openssl) because Alpine package versions rotate as the upstream
+# mirror updates, and pinning them causes spurious build failures. The base
+# image itself IS pinned (nginxinc/nginx-unprivileged:1.27-alpine), which is
+# the version that matters for reproducibility and supply-chain control.
+ignored:
+  - DL3018
+
+failure-threshold: warning

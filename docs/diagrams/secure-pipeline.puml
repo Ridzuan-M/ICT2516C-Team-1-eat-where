@@ -1,0 +1,78 @@
+@startuml secure-pipeline
+title Secure Development Pipeline: Dev branch (heavy) -> Main branch (lean) -> Production
+
+skinparam shadowing false
+skinparam ranksep 24
+skinparam nodesep 16
+skinparam rectangle {
+  BackgroundColor #F7F9FC
+  BorderColor #4A6FA5
+}
+skinparam database {
+  BackgroundColor #FBF3E8
+  BorderColor #B5793A
+}
+skinparam package {
+  BackgroundColor #EEF3FA
+  BorderColor #2C3E50
+}
+
+package "1. Developer Workstation (local)" {
+  rectangle "Write code" as A
+  rectangle "git commit" as B
+  rectangle "pre-commit hooks\nGitleaks | detect-private-key\nruff | file hygiene" as PC
+  rectangle "git push /\nopen PR to dev" as C
+  A --> B
+  B --> PC
+  PC --> A : blocked
+  PC --> C : pass
+}
+
+package "2. CI — dev branch  (HEAVY gate: dev.yml)" {
+  rectangle "Code hygiene\nruff + ruff format\nbandit | eslint" as L
+  rectangle "Tests\npytest | vitest" as T
+  rectangle "Compose validate" as V
+  rectangle "Security scans\nGitleaks | pip-audit | npm audit\nCodeQL (SAST) | Hadolint | Trivy" as S
+}
+C --> L
+C --> T
+C --> V
+C --> S
+
+rectangle "Merge to dev" as DEVMERGE
+L --> DEVMERGE
+T --> DEVMERGE
+V --> DEVMERGE
+S --> DEVMERGE
+
+package "3. CI — main branch  (LEAN gate: main.yml)" {
+  rectangle "Verify\nlint | tests | compose\nGitleaks | Trivy" as MV
+}
+rectangle "Open PR dev -> main" as MPR
+DEVMERGE --> MPR
+MPR --> MV
+rectangle "Merge to main\n(+ code-owner review)" as MAINMERGE
+MV --> MAINMERGE
+
+package "4. Continuous Deployment  (main.yml deploy job)" {
+  rectangle "SSH to EC2\n(appleboy/ssh-action)" as D
+  rectangle "git pull +\ndocker compose up -d --build\n(production config)" as E
+  D --> E
+}
+MAINMERGE --> D
+
+package "5. Production Runtime (AWS EC2)" {
+  rectangle "Nginx\nTLS 1.2+ | rate limiting | security headers" as N
+  rectangle "FastAPI\nJWT auth | RBAC | input validation" as F
+  database "Redis\ninternal only" as RD
+  database "MySQL\ninternal | least-privilege" as DB
+  N --> F
+  F --> RD
+  F --> DB
+}
+E --> N
+
+rectangle "Dependabot\nweekly dependency PRs" as DEP
+DEP ..> C : opens PRs
+
+@enduml

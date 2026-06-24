@@ -1,0 +1,32 @@
+# Automated dependency updates (§9.2 supply-chain control).
+# Weekly schedule with grouped PRs to keep noise low.
+version: 2
+updates:
+  # ---- Backend (Python / pip) ----
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      backend-dependencies:
+        patterns: ["*"]
+
+  # ---- Frontend (npm) ----
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      frontend-dependencies:
+        patterns: ["*"]
+
+  # ---- GitHub Actions (workflow action versions) ----
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      ci-actions:
+        patterns: ["*"]
