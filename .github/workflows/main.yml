@@ -121,5 +121,7 @@ jobs:
             docker compose -f docker-compose.yml up -d --build
             echo "==> Pruning old images..."
             docker image prune -f
+            echo "==> Recording deployment to the on-VM audit log..."
+            echo "$(date -u +%FT%TZ) | sha=$(git rev-parse --short HEAD) | actor=${{ github.actor }} | run=${{ github.run_id }}" >> "$HOME/eatwhere-deploy.log"
             echo "==> Status:"
             docker compose -f docker-compose.yml ps

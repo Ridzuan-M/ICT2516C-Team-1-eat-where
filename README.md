@@ -50,7 +50,7 @@ Internet → Nginx (80/443) → FastAPI → { Redis, MySQL }   (internal bridge 
 ### 1. Clone the repository
 
 ```bash
-git clone <your-repo-url> eat-where
+git clone https://github.com/Ridzuan-M/ICT2516C-Team-1-eat-where.git eat-where
 cd eat-where
 ```
 

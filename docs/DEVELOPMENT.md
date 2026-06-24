@@ -128,4 +128,34 @@ is the release/production branch.
 3. To release, open a PR **`dev` → `main`**. The lean gate (`main.yml`) runs;
    on merge, the deploy job ships to the AWS VM automatically.
 
+**Review policy:** a PR is reviewed and approved by someone *other than its
+author* before merging. Do not self-merge unreviewed changes. This is the second
+person who can catch a malicious or accidental change before it can deploy.
+
 See [CICD.md](CICD.md) for what runs on each branch and why.
+
+## Commit signing (required)
+
+Every member signs their commits with SSH so authorship is cryptographically
+verifiable (commits show a **"Verified"** badge on GitHub). One-time setup per
+machine:
+
+```bash
+# 1. Tell git to sign commits using your SSH key
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519.pub   # your PUBLIC key
+git config --global commit.gpgsign true
+```
+
+2. Register that **same public key** on your GitHub account as a **Signing Key**
+   (this is separate from an authentication key, even if it's the same key):
+   GitHub → **Settings → SSH and GPG keys → New SSH key → Key type: Signing Key**
+   → paste the contents of `~/.ssh/id_ed25519.pub`.
+
+3. Your next commit should show **"Verified"** on GitHub. Check locally with:
+   ```bash
+   git log --show-signature -1
+   ```
+
+If you don't have an SSH key yet:
+`ssh-keygen -t ed25519 -C "you@example.com"`.

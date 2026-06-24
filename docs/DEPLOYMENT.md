@@ -64,7 +64,7 @@ clones the repo (if needed), checks that `.env` exists, and starts the stack.
 
 ```bash
 # Clone the repo, create the secrets file, then bootstrap.
-git clone <your-repo-git-url> /srv/eat-where && cd /srv/eat-where
+git clone git@github.com:Ridzuan-M/ICT2516C-Team-1-eat-where.git /srv/eat-where && cd /srv/eat-where
 cp .env.example .env && nano .env          # create real secrets (never committed)
 ./scripts/bootstrap.sh
 ```
@@ -101,8 +101,59 @@ The deploy step first checks the VM is bootstrapped (repo present at
 `/srv/eat-where` and `.env` exists). If not, it fails with a clear message
 pointing to `scripts/bootstrap.sh` rather than producing a cryptic error.
 
+## Deployment integrity: pipeline-only deploys
+
+Because the team shares one repository and one VM login, a deployment is only
+trustworthy if it can be traced to a reviewed, signed commit that went through
+the pipeline. Two rules make this possible:
+
+1. **Deploy only through the pipeline.** Never run `docker compose up` manually
+   on the VM. Every legitimate deployment is triggered by a push to `main` and
+   recorded in two places: the immutable GitHub Actions run log (`github.actor`,
+   commit SHA, timestamp) and the on-VM log `~/eatwhere-deploy.log`.
+2. **Sign all commits.** Every commit must be SSH-signed and show "Verified" on
+   GitHub (see [DEVELOPMENT.md](DEVELOPMENT.md#commit-signing-required)), so a
+   commit's author cannot be forged.
+
+## Verifying a deployment is legitimate
+
+```bash
+# On the VM — which commit is actually running?
+cd /srv/eat-where && git rev-parse HEAD
+```
+
+Then confirm that SHA on GitHub:
+
+1. It is on `main` and the commit shows **"Verified"** (signed by a real member).
+2. It has a matching run in the **Actions** tab (proves it came from the
+   pipeline, under a named `github.actor` — not a manual, off-pipeline deploy).
+3. The PR that introduced it was **reviewed/approved** by someone other than the
+   author.
+
+If the VM's SHA matches a signed commit on `main` **and** a pipeline deploy run,
+the deployment is legitimate. A VM SHA with no corresponding Actions run means a
+manual out-of-band deploy — investigate it.
+
+## Enforcing review (no self-merge)
+
+Hard enforcement (blocking merges until a *different* person approves, requiring
+passing checks, preventing force-push) needs **branch protection**, which on a
+**private** repo requires GitHub Pro/Team. The options:
+
+- **GitHub Pro** (free via GitHub Education) → enable branch protection on
+  `main` and `dev`: require a PR, require ≥1 approval, require review from Code
+  Owners, require status checks to pass, and dismiss stale approvals. GitHub
+  already blocks authors from approving their own PR, so ≥1 approval forces a
+  second person.
+- **Make the repo public** → branch protection is free; same rules apply.
+- **Process + detection only** (no Pro, stays private): the team agrees not to
+  self-merge; CODEOWNERS still auto-requests the right reviewer, CI still runs on
+  every PR, and any violation is detectable after the fact via the PR/merge
+  history. This is weaker — it detects rather than prevents.
+
 ## Verifying / evidence (for D2)
 
-- The Actions run log shows the SSH session, `git pull`, and `docker compose ps`
-  output — this is the "auto-trigger to AWS VM" evidence.
+- The Actions run log shows the SSH session, `git reset`, deployment record, and
+  `docker compose ps` output — this is the "auto-trigger to AWS VM" evidence.
+- `~/eatwhere-deploy.log` on the VM is a local audit trail of every deploy.
 - After a deploy, the live site updates at `https://<vm-host>`.
