@@ -60,7 +60,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose -f docker-compose.yml config --quiet && echo "compose config valid"
+      - run: |
+          cp .env.example .env   # placeholder values so interpolation + env_file resolve
+          docker compose -f docker-compose.yml config --quiet && echo "compose config valid"
 
   secret-scan:
     name: Secret scan (Gitleaks)
@@ -79,7 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t eatwhere-backend:scan ./backend
-      - uses: aquasecurity/trivy-action@0.24.0
+      - uses: aquasecurity/trivy-action@0.35.0
         with:
           image-ref: eatwhere-backend:scan
           format: table
