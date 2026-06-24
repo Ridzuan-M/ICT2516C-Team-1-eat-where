@@ -17,22 +17,24 @@ set -euo pipefail
 
 EMAIL="${1:-}"
 if [ -z "$EMAIL" ]; then
-  echo "Usage: $0 <email-for-letsencrypt-notices>" >&2
+  echo "Usage: $0 <email-for-letsencrypt-notices> [public-ip]" >&2
   exit 1
 fi
 
 # Compose project name -> the certs volume created by docker-compose.yml.
 CERT_VOLUME="eatwhere_nginx_certs"
 
-# --- Detect this instance's public IPv4 via IMDSv2 ---
-TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" \
-  -H "X-aws-ec2-metadata-token-ttl-seconds: 60" || true)
-PUBLIC_IP=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" \
-  http://169.254.169.254/latest/meta-data/public-ipv4 || true)
+# --- Determine the public IPv4 ---
+# Prefer an explicit argument; otherwise ask an external service (IMDS is often
+# blocked on locked-down VMs, so we don't rely on it).
+PUBLIC_IP="${2:-}"
+if [ -z "$PUBLIC_IP" ]; then
+  PUBLIC_IP=$(curl -s --max-time 10 https://checkip.amazonaws.com | tr -d '[:space:]' || true)
+fi
 
 if [ -z "$PUBLIC_IP" ]; then
-  echo "Could not auto-detect public IP from instance metadata." >&2
-  echo "Pass it manually by editing this script if needed." >&2
+  echo "Could not determine the public IP automatically." >&2
+  echo "Pass it explicitly: $0 $EMAIL <public-ip>" >&2
   exit 1
 fi
 
