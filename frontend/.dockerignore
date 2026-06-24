@@ -1,0 +1,11 @@
+# ---- Secrets & credentials ----
+.env
+.env.*
+*.pem
+*.key
+secrets/
+
+# ---- Dependencies, build output, caches ----
+node_modules/
+dist/
+.eslintcache

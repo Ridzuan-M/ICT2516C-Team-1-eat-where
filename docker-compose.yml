@@ -1,0 +1,86 @@
+# Eat Where? — production-safe base topology (§8.2).
+# Only Nginx publishes host ports. fastapi/redis/db are reachable ONLY
+# over the internal bridge network (§9.3 security decision).
+name: eatwhere
+
+services:
+  # Edge / reverse proxy — the SOLE public entry point.
+  nginx:
+    build:
+      context: .                 # repo root — the build also compiles the React app
+      dockerfile: nginx/Dockerfile
+    image: eatwhere-nginx
+    ports:
+      - "80:8080"      # HTTP  -> redirected to HTTPS
+      - "443:8443"     # HTTPS -> TLS terminated here
+    depends_on:
+      fastapi:
+        condition: service_started
+    volumes:
+      # Persists TLS certs across rebuilds. Empty on first run -> entrypoint
+      # self-signs (dev). On the VM, scripts/issue-cert.sh drops a real
+      # Let's Encrypt cert here and Nginx uses it automatically.
+      - nginx_certs:/etc/nginx/certs
+    networks: [eatwhere_default]
+    restart: unless-stopped
+
+  # Application tier — the only component allowed to reach redis/db.
+  fastapi:
+    build: ./backend
+    image: eatwhere-fastapi
+    env_file: .env
+    expose:
+      - "8000"          # internal only — NO host port binding
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [eatwhere_default]
+    restart: unless-stopped
+
+  # Session & cache tier — password-protected, internal only.
+  redis:
+    image: redis:7.2-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
+    expose:
+      - "6379"          # internal only — NO host port binding
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [eatwhere_default]
+    restart: unless-stopped
+
+  # Persistence tier — system of record, internal only.
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    expose:
+      - "3306"          # internal only — NO host port binding (§9.3)
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro   # §9.4 schema, runs once on first init
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [eatwhere_default]
+    restart: unless-stopped
+
+networks:
+  eatwhere_default:
+    driver: bridge
+
+volumes:
+  db_data:
+  redis_data:
+  nginx_certs:

@@ -1,0 +1,131 @@
+# Development Guide
+
+This repository provides the application's infrastructure, configuration, and a
+worked example for each layer. Feature modules are built by following the example
+pattern described below.
+
+## Run the stack locally
+
+```bash
+cp .env.example .env          # fill in real values (never commit .env)
+docker compose up -d --build  # dev mode (hot-reload + db exposed on 3306)
+docker compose ps             # all services should be healthy
+```
+
+- App: <https://localhost> (self-signed cert in dev — accept the warning)
+- API health: <https://localhost/api/health>
+
+Production config (no exposed DB port) is the base file only:
+```bash
+docker compose -f docker-compose.yml up -d --build
+```
+
+## Run tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+## HTTPS / TLS certificates
+
+Nginx terminates TLS on port 443. How the certificate is obtained depends on
+environment:
+
+- **Local dev:** on first start, the Nginx entrypoint generates a **self-signed**
+  certificate into the `nginx_certs` volume. Browsers show a "not trusted"
+  warning — click through; traffic is still encrypted (TLS 1.2/1.3).
+- **On the AWS VM (trusted cert, no domain needed):** run the helper once to get
+  a real Let's Encrypt certificate via a free `sslip.io` hostname derived from
+  the instance's public IP:
+
+  ```bash
+  ./scripts/issue-cert.sh you@example.com
+  ```
+
+  It briefly stops Nginx (to free port 80 for the ACME challenge), obtains the
+  cert, installs it into the `nginx_certs` volume as `server.crt`/`server.key`,
+  and restarts Nginx — which then serves the trusted cert automatically. The
+  site becomes reachable at `https://<ip-with-dashes>.sslip.io`.
+
+  Requires ports **80 and 443** open in the AWS Security Group **and** UFW.
+  Certs last 90 days; re-run the script (or cron it monthly) to renew.
+
+## Changing the database schema
+
+The schema lives in `db/init.sql` and is applied **once**, when the database
+container is first created. To apply a change you edit `init.sql` and then
+recreate the database.
+
+> ⚠️ This **wipes all data** in the local database. That is fine during
+> development — treat the local DB as disposable. Never run this against a
+> database whose data you want to keep.
+
+```bash
+# 1. Edit db/init.sql (and the matching ORM model in backend/app/models/)
+# 2. Recreate the DB so init.sql re-runs:
+docker compose down -v        # removes the db volume
+docker compose up -d --build  # fresh DB, schema re-applied
+```
+
+Keep `db/init.sql` and the ORM models in `backend/app/models/` in sync — they
+describe the same tables and must remain consistent.
+
+> A migration tool (e.g. Alembic) can be introduced to evolve the schema without
+> dropping data. `init.sql` is currently the single source of truth for the schema.
+
+## Project layout
+
+| Path | What goes here | Owner pattern |
+|------|----------------|---------------|
+| `backend/app/core/` | Config & DB plumbing (`config.py`, `database.py`) — shared, rarely changes |
+| `backend/app/models/` | One SQLAlchemy model per table (§9.4) | `user.py`, `restaurant.py`, … |
+| `backend/app/schemas/` | Pydantic request/response schemas | `user.py`, `review.py`, … |
+| `backend/app/api/` | One router per feature | `auth.py`, `reviews.py`, … |
+| `backend/app/dependencies/` | Auth/RBAC dependencies | `get_current_user`, `admin_required` |
+| `backend/tests/` | One test module per feature | `test_auth.py`, … |
+| `db/init.sql` | The shared database schema (§9.4) | — |
+| `nginx/` | Reverse proxy, TLS, rate limiting, headers | — |
+| `frontend/` | React SPA | — |
+
+## How to add a feature module (the pattern)
+
+The `example` slice shows every step end to end. To add, say, **reviews**:
+
+1. **Model** — copy `app/models/example.py` → `app/models/review.py`; map the
+   `reviews` table from `db/init.sql`. Register it in `app/models/__init__.py`.
+2. **Schemas** — copy `app/schemas/example.py` → `app/schemas/review.py`
+   (`ReviewCreate`, `ReviewOut`). Validate all input here (SR-04).
+3. **Router** — copy `app/api/example.py` → `app/api/reviews.py`. Inject the DB
+   with `Depends(get_db)`. Protect write routes with the auth/RBAC dependencies
+   in `app/dependencies/`.
+4. **Register** — add `app.include_router(reviews.router)` in `app/main.py`.
+5. **Tests** — copy `tests/test_example.py` → `tests/test_reviews.py`.
+
+When real modules exist, **delete the `example.*` files** and the example router
+registration.
+
+## Security expectations for every module
+
+These map to the controls in Report 1 — reviewers (and the D3 QA team) will check them:
+
+- Validate all input with Pydantic; never build SQL from strings — use the ORM (SR-04).
+- Enforce ownership/RBAC on protected routes (SR-05, SR-06, SR-07).
+- Never log or return secrets, password hashes, or tokens (SR-09).
+- Keep secrets in `.env` only — never commit them (SR-10).
+- Record privileged actions in `audit_log` (SR-11).
+
+## Branching & PRs
+
+The project uses a two-branch model: `dev` is the integration branch and `main`
+is the release/production branch.
+
+1. Branch from `dev`: `feature/<area>-<short-desc>` (e.g. `feature/reviews-crud`).
+2. Open a PR **into `dev`**. CODEOWNERS auto-requests the right reviewer. The
+   heavy gate (`dev.yml` — lint, format, bandit, tests, full security suite)
+   must pass before merge.
+3. To release, open a PR **`dev` → `main`**. The lean gate (`main.yml`) runs;
+   on merge, the deploy job ships to the AWS VM automatically.
+
+See [CICD.md](CICD.md) for what runs on each branch and why.

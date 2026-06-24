@@ -1,0 +1,192 @@
+name: Dev — Full Quality & Security
+
+# Heavy gate for the integration branch. Every push/PR to `dev` runs the full
+# suite: code hygiene, tests, and the complete security scan set. This is where
+# problems are caught early, before code is promoted to `main`.
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+  schedule:
+    - cron: "0 3 * * 1"   # weekly sweep for newly-disclosed CVEs
+
+concurrency:
+  group: dev-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  security-events: write   # CodeQL upload
+
+jobs:
+  # ---------- Code hygiene & best practice ----------
+  backend-quality:
+    name: Backend quality (ruff + format + bandit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff bandit
+      - name: Lint (ruff)
+        run: ruff check backend
+      - name: Format check (ruff format)
+        run: ruff format --check backend
+      - name: Security lint (bandit)
+        run: |
+          if find backend/app -name '*.py' | grep -q .; then
+            bandit -r backend/app -q
+          else
+            echo "No backend source yet — skipping."
+          fi
+
+  frontend-quality:
+    name: Frontend quality (eslint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Lint (eslint)
+        run: |
+          if [ -f frontend/package.json ]; then
+            cd frontend && npm ci && npm run lint
+          else
+            echo "No frontend yet — skipping."
+          fi
+
+  # ---------- Tests ----------
+  backend-tests:
+    name: Backend tests (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run tests
+        run: |
+          if find backend/tests -name 'test_*.py' 2>/dev/null | grep -q .; then
+            cd backend
+            python -m pip install --upgrade pip
+            pip install -r requirements-dev.txt
+            pytest -q
+          else
+            echo "No tests yet — skipping."
+          fi
+
+  frontend-tests:
+    name: Frontend tests (vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run tests
+        run: |
+          if [ -f frontend/package.json ]; then
+            cd frontend && npm ci && npm test
+          else
+            echo "No frontend yet — skipping."
+          fi
+
+  compose-validate:
+    name: Validate docker-compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f docker-compose.yml config --quiet && echo "compose config valid"
+
+  # ---------- Security scans ----------
+  secret-scan:
+    name: Secret scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  python-audit:
+    name: pip-audit (backend deps)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          if [ -f backend/requirements.txt ]; then
+            python -m pip install --upgrade pip
+            pip install pip-audit
+            pip-audit -r backend/requirements.txt
+          else
+            echo "No backend requirements yet — skipping."
+          fi
+
+  npm-audit:
+    name: npm audit (frontend deps)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: |
+          if [ -f frontend/package-lock.json ]; then
+            cd frontend && npm audit --audit-level=high
+          else
+            echo "No frontend lockfile yet — skipping."
+          fi
+
+  codeql:
+    name: CodeQL (SAST)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+      - uses: github/codeql-action/autobuild@v3
+      - uses: github/codeql-action/analyze@v3
+
+  dockerfile-lint:
+    name: Hadolint (Dockerfiles)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: backend/Dockerfile
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: nginx/Dockerfile
+
+  image-scan:
+    name: Trivy (image scan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t eatwhere-backend:scan ./backend
+      - name: Scan with Trivy
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: eatwhere-backend:scan
+          format: table
+          exit-code: "1"
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true

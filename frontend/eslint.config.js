@@ -1,0 +1,39 @@
+import js from "@eslint/js";
+import react from "eslint-plugin-react";
+
+export default [
+  js.configs.recommended,
+  {
+    files: ["**/*.{js,jsx}"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      parserOptions: { ecmaFeatures: { jsx: true } },
+      globals: { document: "readonly", window: "readonly" },
+    },
+    plugins: { react },
+    settings: { react: { version: "detect" } },
+    rules: {
+      // Recognise components referenced in JSX as "used".
+      "react/jsx-uses-vars": "error",
+      "react/jsx-uses-react": "error",
+      // React 17+ JSX transform — no need to import React in scope.
+      "react/react-in-jsx-scope": "off",
+    },
+  },
+  {
+    // Vitest provides these as globals (vite.config.js -> test.globals: true).
+    files: ["**/*.test.{js,jsx}", "src/test/**"],
+    languageOptions: {
+      globals: {
+        test: "readonly",
+        expect: "readonly",
+        describe: "readonly",
+        it: "readonly",
+        beforeEach: "readonly",
+        afterEach: "readonly",
+        vi: "readonly",
+      },
+    },
+  },
+];

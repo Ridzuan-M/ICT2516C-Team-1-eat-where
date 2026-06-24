@@ -1,0 +1,18 @@
+# DEV-ONLY overrides — automatically merged by `docker compose` locally.
+# This file is NOT used on the EC2 production host (deploy uses the base
+# file explicitly: `docker compose -f docker-compose.yml up -d`).
+#
+# Demonstrates security maturity: we do NOT bind the DB port in production
+# just because it's convenient for local debugging.
+services:
+  fastapi:
+    # Live-reload + mount source for fast local iteration.
+    volumes:
+      - ./backend/app:/app/app
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+  db:
+    # Expose MySQL to the host ONLY in local dev for inspection
+    # (e.g. with a GUI client). Never enabled in production.
+    ports:
+      - "3306:3306"

@@ -1,0 +1,26 @@
+# Local guardrails that run on `git commit` (SR-10, §8.2.4).
+# Install once per machine:  pip install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: detect-private-key          # blocks committing private keys
+      - id: check-merge-conflict
+
+  # Secret scanning — stops credentials being committed (SR-10).
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.4
+    hooks:
+      - id: gitleaks
+
+  # Python lint/format — only acts on .py files, no-op until backend exists.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.5.0
+    hooks:
+      - id: ruff
+      - id: ruff-format
