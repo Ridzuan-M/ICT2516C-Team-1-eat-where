@@ -1,0 +1,48 @@
+name: DAST (OWASP ZAP)
+
+# Dynamic scan: brings the app up inside the runner and attacks it like an
+# external client. Manual + weekly (not on every push — it's slow and the app
+# must be running). Report-only for now (-I); remove -I to fail on findings.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 1"   # Mondays 04:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  zap-baseline:
+    name: ZAP baseline scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start the application stack
+        run: |
+          cp .env.example .env   # throwaway secrets for an ephemeral scan target
+          docker compose -f docker-compose.yml up -d --build
+          echo "Waiting for the app to become healthy..."
+          for i in $(seq 1 30); do
+            if curl -sk https://localhost/api/health | grep -q ok; then
+              echo "App is up."; break
+            fi
+            sleep 5
+          done
+
+      - name: ZAP baseline scan
+        run: |
+          docker run --network host -v "$PWD":/zap/wrk/:rw \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+            -t https://localhost -r zap-report.html -I
+
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: zap-report.html
+
+      - name: Tear down the stack
+        if: always()
+        run: docker compose -f docker-compose.yml down -v

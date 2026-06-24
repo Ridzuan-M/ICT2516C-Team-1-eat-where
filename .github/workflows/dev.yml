@@ -184,3 +184,16 @@ jobs:
           exit-code: "1"
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+
+  semgrep:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Semgrep scan (Python + JS/React)
+        # Report-only for now: prints findings without failing the gate. Remove
+        # the trailing '|| true' to make findings block the build once the team
+        # has triaged the initial results.
+        run: semgrep scan --config p/default --config p/react --metrics off || true

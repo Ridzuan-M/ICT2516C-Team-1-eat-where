@@ -32,7 +32,7 @@ package "2. CI — dev branch  (HEAVY gate: dev.yml)" {
   rectangle "Code hygiene\nruff + ruff format\nbandit | eslint" as L
   rectangle "Tests\npytest | vitest" as T
   rectangle "Compose validate" as V
-  rectangle "Security scans\nGitleaks | pip-audit | npm audit\nBandit (SAST) | Hadolint | Trivy" as S
+  rectangle "Security scans\nGitleaks | pip-audit | npm audit\nBandit + Semgrep (SAST) | Hadolint | Trivy" as S
 }
 C --> L
 C --> T
@@ -74,5 +74,8 @@ E --> N
 
 rectangle "Dependabot\nweekly dependency PRs" as DEP
 DEP ..> C : opens PRs
+
+rectangle "DAST — OWASP ZAP\nmanual/weekly: spins up the app\nand attacks it (runtime testing)" as DAST
+DAST ..> N : probes a running instance
 
 @enduml

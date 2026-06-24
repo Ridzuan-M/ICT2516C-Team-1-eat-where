@@ -18,7 +18,7 @@ where work is integrated and fast where it is released:
 
 | Branch | Workflow | Trigger | Checks | Purpose |
 |--------|----------|---------|--------|---------|
-| `dev` | [`dev.yml`](../.github/workflows/dev.yml) | push/PR to `dev` + weekly schedule | **Heavy:** code hygiene (ruff + ruff-format + bandit + eslint), tests, compose validation, **and the full security suite** (Gitleaks, pip-audit, npm audit, Hadolint, Trivy) | Catch quality and security problems early, on the integration branch. |
+| `dev` | [`dev.yml`](../.github/workflows/dev.yml) | push/PR to `dev` + weekly schedule | **Heavy:** code hygiene (ruff + ruff-format + bandit + eslint), tests, compose validation, **and the full security suite** (Gitleaks, pip-audit, npm audit, Bandit + Semgrep SAST, Hadolint, Trivy) | Catch quality and security problems early, on the integration branch. |
 | `main` | [`main.yml`](../.github/workflows/main.yml) | push/PR to `main` + manual | **Lean:** lint, tests, compose validation, Gitleaks, Trivy — then **deploy** on push | Fast confirmation of already-vetted code, then ship to the VM. |
 
 Flow: feature branch → **PR into `dev`** (heavy gate) → merge → **PR `dev` → `main`**
@@ -26,9 +26,10 @@ Flow: feature branch → **PR into `dev`** (heavy gate) → merge → **PR `dev`
 
 **Security scan locations.** The full set of security scans runs in the `dev`
 workflow ([`dev.yml`](../.github/workflows/dev.yml)) — Gitleaks (secrets), Bandit
-(Python SAST), pip-audit + npm audit (dependencies), Hadolint (container config),
-and Trivy (image CVEs). `main.yml` re-runs the fast subset (Gitleaks + Trivy) on
-the exact artifact it deploys.
+(Python SAST) + Semgrep (Python & JS/React SAST), pip-audit + npm audit
+(dependencies), Hadolint (container config), and Trivy (image CVEs). `main.yml`
+re-runs the fast subset (Gitleaks + Trivy) on the exact artifact it deploys.
+**DAST** (OWASP ZAP) runs in its own workflow ([`dast.yml`](../.github/workflows/dast.yml)).
 
 > **Note on CodeQL:** GitHub's CodeQL code-scanning requires GitHub Advanced
 > Security, which is not available on free **private** repositories. Python SAST
@@ -100,6 +101,7 @@ owner approves.
 | **pip-audit** | Checks Python dependencies against the vulnerability database (PyPA/OSV). | Known-vulnerable backend libraries — software supply-chain risk (**§9.2**, OWASP A03:2025). |
 | **npm audit** | Checks **production** JavaScript dependencies for known advisories (`--omit=dev`). | Known-vulnerable frontend libraries that ship to production — supply-chain risk (**§9.2**). |
 | **Bandit** | Python SAST — flags insecure code patterns (eval, weak crypto, hard-coded secrets, etc.). | Injection and other code-level flaws in the backend — **SR-04**. (Runs in the backend-quality job.) |
+| **Semgrep** | Cross-language SAST (Python + JS/React rulesets). Works on free private repos (no GHAS needed). | Code-level flaws across backend **and** frontend — XSS sinks, injection, unsafe patterns (**SR-04**, **SR-09**). Report-only initially. |
 | **Hadolint** | Dockerfile linter for best practices. | Insecure container builds — e.g. running as root, unpinned base images (**§7**). |
 | **Trivy** | Container image vulnerability scanner. | Vulnerable OS packages/libraries baked into images; fails the build on **fixable** HIGH/CRITICAL CVEs (**§7**, **§9.2**). |
 
@@ -123,6 +125,19 @@ Only after all of the above pass does the **deploy** job run (on push to `main`)
 | Tool | What it is | What it mitigates |
 |------|-----------|-------------------|
 | **Dependabot** | GitHub bot that opens weekly PRs to update vulnerable/outdated dependencies (pip, npm, GitHub Actions). | Dependencies drifting out of date and accumulating known CVEs — **§9.2** supply-chain failures. |
+
+### Dynamic scanning — DAST ([`dast.yml`](../.github/workflows/dast.yml))
+
+The scans above are **static** (SAST — they read code/config). DAST complements
+them by testing the **running** application like an external attacker.
+
+| Tool | What it is | What it mitigates |
+|------|-----------|-------------------|
+| **OWASP ZAP** (baseline) | Brings the full stack up in the runner and probes it over HTTP — checks security headers, looks for reflected XSS, injection, and misconfigurations against the live app. | Runtime/behavioural flaws SAST can't see — validates **SR-04** (injection) and **SR-09** (headers) end-to-end. |
+
+It runs on a manual trigger and weekly schedule (not per-push — it's slow and
+needs the app running), and is **report-only** until the application has real
+endpoints (Layers 5/6) worth attacking. The HTML report uploads as a run artifact.
 
 ---
 
