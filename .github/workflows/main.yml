@@ -30,7 +30,7 @@ jobs:
       - run: pip install ruff && ruff check backend
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
       - run: |
           if [ -f frontend/package.json ]; then
             cd frontend && npm ci && npm run lint
@@ -50,7 +50,7 @@ jobs:
           fi
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
       - run: |
           if [ -f frontend/package.json ]; then
             cd frontend && npm ci && npm test
