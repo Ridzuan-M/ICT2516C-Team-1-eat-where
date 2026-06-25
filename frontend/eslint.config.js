@@ -2,6 +2,8 @@ import js from "@eslint/js";
 import react from "eslint-plugin-react";
 
 export default [
+  // Never lint build output or dependencies.
+  { ignores: ["dist/**", "node_modules/**", "coverage/**"] },
   js.configs.recommended,
   {
     files: ["**/*.{js,jsx}"],

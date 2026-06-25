@@ -4,7 +4,7 @@
 # (see docker-compose.yml), so paths below are repo-relative.
 
 # ---- Stage 1: build the frontend ----
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /build
 COPY frontend/package*.json ./
 RUN npm ci
