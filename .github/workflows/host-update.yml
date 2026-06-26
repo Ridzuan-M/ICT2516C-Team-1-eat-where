@@ -1,32 +1,24 @@
-name: Host — Ubuntu & Docker Updates
+name: Host — Weekly Health Check
 
-# Two-phase host patching:
-#   1. CHECK (weekly auto): Reports pending updates — NO changes to the VM.
-#   2. APPLY (manual only): A team member reviews the check output, then
-#      manually triggers this workflow with mode=apply to install updates.
+# Read-only weekly report. Runs as deploy (no sudo). Reports versions,
+# patching status, pending updates, disk usage, prunes old Docker
+# images, and flags if a reboot is pending.
+#
+# OS security patches are handled by unattended-upgrades on the VM.
+# No CI workflow has sudo access.
 on:
   schedule:
-    - cron: "0 2 * * 0"   # Sundays 02:00 UTC — check only
+    - cron: "0 2 * * 0"   # Sundays 02:00 UTC
   workflow_dispatch:
-    inputs:
-      mode:
-        description: 'Operation mode'
-        required: true
-        type: choice
-        default: 'check'
-        options:
-          - check
-          - apply
 
 permissions:
   contents: read
 
 jobs:
-  check-updates:
-    name: Check for pending updates
+  health-check:
+    name: Host health check
     runs-on: ubuntu-latest
     environment: production
-    if: github.event_name == 'schedule' || github.event.inputs.mode == 'check'
     steps:
       - uses: appleboy/ssh-action@v1.2.5
         with:
@@ -42,26 +34,4 @@ jobs:
               exit 1
             fi
             cd "$APP_DIR"
-            bash scripts/update-host.sh check
-
-  apply-updates:
-    name: Apply pending updates
-    runs-on: ubuntu-latest
-    environment: production
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.mode == 'apply'
-    steps:
-      - uses: appleboy/ssh-action@v1.2.5
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script_stop: true
-          script: |
-            set -e
-            APP_DIR=/srv/eat-where
-            if [ ! -f "$APP_DIR/scripts/update-host.sh" ]; then
-              echo "ERROR: update-host.sh not found. Deploy latest main to $APP_DIR first." >&2
-              exit 1
-            fi
-            cd "$APP_DIR"
-            bash scripts/update-host.sh apply
+            bash scripts/update-host.sh
