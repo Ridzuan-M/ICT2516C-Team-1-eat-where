@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import react from "eslint-plugin-react";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 import nounsanitized from "eslint-plugin-no-unsanitized";
 import globals from "globals";
 
@@ -7,6 +8,7 @@ export default [
   // Never lint build output or dependencies.
   { ignores: ["dist/**", "node_modules/**", "coverage/**"] },
   js.configs.recommended,
+  jsxA11y.flatConfigs.recommended,
   {
     files: ["**/*.{js,jsx}"],
     languageOptions: {
