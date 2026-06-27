@@ -1,0 +1,44 @@
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--text);
+  margin-right: var(--space-3);
+}
+.brand:hover {
+  text-decoration: none;
+}
+
+.link {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.link:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.linkActive {
+  color: var(--text);
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 2px;
+}
+
+.spacer {
+  margin-left: auto;
+}
+
+.greeting {
+  color: var(--text-muted);
+  font-size: 14px;
+}

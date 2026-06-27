@@ -1,0 +1,8 @@
+.heading {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 var(--space-4);
+}
+.note {
+  color: var(--text-muted);
+}

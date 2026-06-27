@@ -1,10 +1,13 @@
 // Star rating. Display-only by default; interactive when `onChange` is given.
+import styles from "./RatingStars.module.css";
+
 export default function RatingStars({ value = 0, onChange, max = 5 }) {
   const interactive = typeof onChange === "function";
   const stars = [];
 
   for (let i = 1; i <= max; i++) {
     const filled = i <= value;
+    const cls = filled ? styles.filled : styles.empty;
     if (interactive) {
       stars.push(
         <button
@@ -12,14 +15,14 @@ export default function RatingStars({ value = 0, onChange, max = 5 }) {
           type="button"
           aria-label={`Rate ${i} star${i > 1 ? "s" : ""}`}
           onClick={() => onChange(i)}
-          style={{ background: "none", border: 0, cursor: "pointer", fontSize: "1.25rem", padding: 0 }}
+          className={`${styles.btn} ${cls}`}
         >
           {filled ? "★" : "☆"}
         </button>,
       );
     } else {
       stars.push(
-        <span key={i} aria-hidden="true">
+        <span key={i} className={cls} aria-hidden="true">
           {filled ? "★" : "☆"}
         </span>,
       );
@@ -27,11 +30,12 @@ export default function RatingStars({ value = 0, onChange, max = 5 }) {
   }
 
   return (
-    <div
+    <span
       role={interactive ? "group" : undefined}
       aria-label={interactive ? "Rating" : `${value} out of ${max} stars`}
+      className={`${styles.group} ${interactive ? "" : styles.display}`}
     >
       {stars}
-    </div>
+    </span>
   );
 }

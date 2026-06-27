@@ -1,0 +1,21 @@
+.heading {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+.meta {
+  color: var(--text-muted);
+  margin: 0 0 var(--space-3);
+}
+.desc {
+  margin: 0 0 var(--space-4);
+  line-height: 1.6;
+}
+.section {
+  font-size: 18px;
+  font-weight: 600;
+  margin: var(--space-5) 0 var(--space-3);
+}
+.note {
+  color: var(--text-muted);
+}

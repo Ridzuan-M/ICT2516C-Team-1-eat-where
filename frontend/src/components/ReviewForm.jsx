@@ -3,6 +3,7 @@
 import { useState } from "react";
 import RatingStars from "./RatingStars.jsx";
 import * as validate from "../lib/validation.js";
+import styles from "./ReviewForm.module.css";
 
 export default function ReviewForm({ initial, onSubmit, submitLabel = "Post review" }) {
   const [rating, setRating] = useState(initial?.rating ?? 0);
@@ -34,25 +35,27 @@ export default function ReviewForm({ initial, onSubmit, submitLabel = "Post revi
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <div style={{ marginBottom: "0.5rem" }}>
-        <span>Rating</span>
+      <div className={styles.field}>
+        <span className={styles.label}>Rating</span>
         <RatingStars value={rating} onChange={setRating} />
-        {errors.rating && <p style={{ color: "crimson", margin: "0.25rem 0 0" }}>{errors.rating}</p>}
+        {errors.rating && <p className={styles.error}>{errors.rating}</p>}
       </div>
 
-      <div style={{ marginBottom: "0.5rem" }}>
-        <label htmlFor="review_text">Review</label>
-        <br />
+      <div className={styles.field}>
+        <label htmlFor="review_text" className={styles.label}>
+          Review
+        </label>
         <textarea
           id="review_text"
+          className={styles.textarea}
           rows={3}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        {errors.text && <p style={{ color: "crimson", margin: "0.25rem 0 0" }}>{errors.text}</p>}
+        {errors.text && <p className={styles.error}>{errors.text}</p>}
       </div>
 
-      <button type="submit" disabled={submitting}>
+      <button type="submit" className="btn-primary" disabled={submitting}>
         {submitting ? "Saving…" : submitLabel}
       </button>
     </form>

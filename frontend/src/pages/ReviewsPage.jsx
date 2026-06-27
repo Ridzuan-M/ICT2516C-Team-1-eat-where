@@ -7,6 +7,7 @@ import { api } from "../api";
 import SearchBar from "../components/SearchBar.jsx";
 import FilterControls from "../components/FilterControls.jsx";
 import RestaurantCard from "../components/RestaurantCard.jsx";
+import styles from "./ReviewsPage.module.css";
 
 export default function ReviewsPage() {
   const [all, setAll] = useState([]);
@@ -47,17 +48,19 @@ export default function ReviewsPage() {
 
   return (
     <section>
-      <h2>Reviews</h2>
+      <h2 className={styles.heading}>Reviews</h2>
       <SearchBar value={query} onChange={setQuery} />
       <FilterControls filters={filters} cuisines={cuisines} onChange={setFilters} />
 
-      {loading && <p>Loading…</p>}
+      {loading && <p className={styles.note}>Loading…</p>}
       {error && (
-        <p role="alert" style={{ color: "crimson" }}>
+        <p role="alert" style={{ color: "var(--danger)" }}>
           {error}
         </p>
       )}
-      {!loading && !error && results.length === 0 && <p>No restaurants match your search.</p>}
+      {!loading && !error && results.length === 0 && (
+        <p className={styles.note}>No restaurants match your search.</p>
+      )}
 
       {results.map((r) => (
         <RestaurantCard key={r.restaurant_id} restaurant={r} />

@@ -8,6 +8,7 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import MapView from "../components/MapView.jsx";
 import ReviewCard from "../components/ReviewCard.jsx";
 import ReviewForm from "../components/ReviewForm.jsx";
+import styles from "./RestaurantDetailPage.module.css";
 
 export default function RestaurantDetailPage() {
   const { id } = useParams();
@@ -54,10 +55,10 @@ export default function RestaurantDetailPage() {
     setReviews((list) => list.filter((r) => r.review_id !== reviewId));
   }
 
-  if (loading) return <p>Loading…</p>;
+  if (loading) return <p className={styles.note}>Loading…</p>;
   if (error)
     return (
-      <p role="alert" style={{ color: "crimson" }}>
+      <p role="alert" style={{ color: "var(--danger)" }}>
         {error}
       </p>
     );
@@ -65,16 +66,16 @@ export default function RestaurantDetailPage() {
 
   return (
     <section>
-      <h2>{restaurant.restaurant_name}</h2>
-      <p style={{ color: "#555" }}>
+      <h2 className={styles.heading}>{restaurant.restaurant_name}</h2>
+      <p className={styles.meta}>
         {restaurant.cuisine_type} · {restaurant.location} · ★ {restaurant.rating}
       </p>
-      <p>{restaurant.description}</p>
+      <p className={styles.desc}>{restaurant.description}</p>
 
       <MapView lat={restaurant.lat} lng={restaurant.lng} name={restaurant.restaurant_name} />
 
-      <h3>Reviews</h3>
-      {reviews.length === 0 && <p>No reviews yet.</p>}
+      <h3 className={styles.section}>Reviews</h3>
+      {reviews.length === 0 && <p className={styles.note}>No reviews yet.</p>}
       {reviews.map((r) =>
         editing?.review_id === r.review_id ? (
           <ReviewForm key={r.review_id} initial={r} onSubmit={updateReview} submitLabel="Save changes" />
@@ -91,11 +92,11 @@ export default function RestaurantDetailPage() {
 
       {user ? (
         <>
-          <h3>Write a review</h3>
+          <h3 className={styles.section}>Write a review</h3>
           <ReviewForm onSubmit={createReview} />
         </>
       ) : (
-        <p>Log in to write a review.</p>
+        <p className={styles.note}>Log in to write a review.</p>
       )}
     </section>
   );

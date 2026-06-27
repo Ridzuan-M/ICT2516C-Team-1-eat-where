@@ -1,0 +1,48 @@
+.wrap {
+  max-width: 380px;
+  margin: 0 auto;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+.heading {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 var(--space-4);
+}
+.field {
+  margin-bottom: var(--space-3);
+}
+.label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.select {
+  width: 100%;
+}
+.server {
+  color: var(--danger);
+  margin: 0 0 var(--space-3);
+}
+.submit {
+  width: 100%;
+}
+.switch {
+  margin-top: var(--space-4);
+  font-size: 14px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.linkBtn {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+}

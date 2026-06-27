@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
 import NavBar from "./components/NavBar.jsx";
+import styles from "./App.module.css";
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import ReviewsPage from "./pages/ReviewsPage.jsx";
@@ -17,12 +18,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <div style={{ fontFamily: "system-ui, sans-serif", padding: "2rem" }}>
-          <header>
-            <h1>🍜 Eat Where?</h1>
-            <NavBar />
-          </header>
-          <main>
+        <div className={styles.page}>
+          <NavBar />
+          <main className={styles.main}>
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />

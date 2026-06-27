@@ -4,8 +4,7 @@
 // rendered via JSX (auto-escaped) — XSS-safe (SR-09).
 import { useEffect, useState } from "react";
 import { api } from "../api";
-
-const cell = { borderBottom: "1px solid #eee", padding: "0.4rem 0.6rem", textAlign: "left" };
+import styles from "./AdminPage.module.css";
 
 export default function AdminPage() {
   const [reviews, setReviews] = useState([]);
@@ -39,37 +38,38 @@ export default function AdminPage() {
     setUsers((list) => list.map((u) => (u.user_id === userId ? { ...u, ...patch } : u)));
   }
 
-  if (loading) return <p>Loading…</p>;
+  if (loading) return <p className={styles.note}>Loading…</p>;
   if (error)
     return (
-      <p role="alert" style={{ color: "crimson" }}>
+      <p role="alert" style={{ color: "var(--danger)" }}>
         {error}
       </p>
     );
 
   return (
     <section>
-      <h2>Admin / Moderation</h2>
-      <p style={{ color: "#555" }}>Privileged actions are recorded in the audit log (SR-11).</p>
+      <h2 className={styles.heading}>Admin / Moderation</h2>
+      <p className={styles.note}>Privileged actions are recorded in the audit log (SR-11).</p>
 
-      <h3>Reviews</h3>
+      <h3 className={styles.section}>Reviews</h3>
       {reviews.length === 0 ? (
-        <p>No reviews.</p>
+        <p className={styles.note}>No reviews.</p>
       ) : (
-        <table style={{ borderCollapse: "collapse", width: "100%" }}>
+        <div className={styles.tableWrap}>
+        <table className={styles.table}>
           <thead>
             <tr>
-              <th style={cell}>Rating</th>
-              <th style={cell}>Text</th>
-              <th style={cell} />
+              <th className={styles.cell}>Rating</th>
+              <th className={styles.cell}>Text</th>
+              <th className={styles.cell} />
             </tr>
           </thead>
           <tbody>
             {reviews.map((r) => (
               <tr key={r.review_id}>
-                <td style={cell}>{r.rating}</td>
-                <td style={cell}>{r.review_text}</td>
-                <td style={cell}>
+                <td className={styles.cell}>{r.rating}</td>
+                <td className={styles.cell}>{r.review_text}</td>
+                <td className={styles.cell}>
                   <button type="button" onClick={() => removeReview(r.review_id)}>
                     Remove
                   </button>
@@ -78,25 +78,27 @@ export default function AdminPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
-      <h3 style={{ marginTop: "1.5rem" }}>Users</h3>
-      <table style={{ borderCollapse: "collapse", width: "100%" }}>
+      <h3 className={styles.section}>Users</h3>
+      <div className={styles.tableWrap}>
+      <table className={styles.table}>
         <thead>
           <tr>
-            <th style={cell}>Name</th>
-            <th style={cell}>Email</th>
-            <th style={cell}>Role</th>
-            <th style={cell}>Status</th>
-            <th style={cell} />
+            <th className={styles.cell}>Name</th>
+            <th className={styles.cell}>Email</th>
+            <th className={styles.cell}>Role</th>
+            <th className={styles.cell}>Status</th>
+            <th className={styles.cell} />
           </tr>
         </thead>
         <tbody>
           {users.map((u) => (
             <tr key={u.user_id}>
-              <td style={cell}>{u.name}</td>
-              <td style={cell}>{u.email}</td>
-              <td style={cell}>
+              <td className={styles.cell}>{u.name}</td>
+              <td className={styles.cell}>{u.email}</td>
+              <td className={styles.cell}>
                 <select
                   aria-label={`Role for ${u.name}`}
                   value={u.role}
@@ -107,8 +109,8 @@ export default function AdminPage() {
                   <option value="administrator">administrator</option>
                 </select>
               </td>
-              <td style={cell}>{u.status}</td>
-              <td style={cell}>
+              <td className={styles.cell}>{u.status}</td>
+              <td className={styles.cell}>
                 <button
                   type="button"
                   onClick={() =>
@@ -124,6 +126,7 @@ export default function AdminPage() {
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   );
 }
