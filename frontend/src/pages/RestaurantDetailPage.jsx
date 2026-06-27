@@ -1,16 +1,102 @@
-// Restaurant detail (Report 1 §1.2 Reviews; FR-RV01, FR-RV03).
-// One restaurant: its reviews, an embedded map, and the write/edit-review form
-// (form is a component here, not a separate route). Placeholder pending
-// implementation. The restaurant id comes from the route (/restaurants/:id);
-// data is fetched from /api/restaurants/:id and /api/reviews?restaurant_id=:id.
+// Restaurant detail (Report 1 §1.2; FR-RV01, FR-RV03): info + map + reviews,
+// and write/edit/delete for the logged-in user's own review. Ownership shown in
+// the UI is convenience only — the server enforces it (SR-05).
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { api } from "../api";
+import { useAuth } from "../auth/AuthContext.jsx";
+import MapView from "../components/MapView.jsx";
+import ReviewCard from "../components/ReviewCard.jsx";
+import ReviewForm from "../components/ReviewForm.jsx";
 
 export default function RestaurantDetailPage() {
   const { id } = useParams();
+  const { user } = useAuth();
+
+  const [restaurant, setRestaurant] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [editing, setEditing] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    Promise.all([api.get(`/restaurants/${id}`), api.get(`/reviews?restaurant_id=${id}`)])
+      .then(([r, rv]) => {
+        if (active) {
+          setRestaurant(r);
+          setReviews(rv);
+        }
+      })
+      .catch(() => active && setError("Couldn't load this restaurant."))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  async function createReview(payload) {
+    const created = await api.post("/reviews", { ...payload, restaurant_id: Number(id) });
+    setReviews((list) => [{ ...created, user_id: user?.user_id }, ...list]);
+  }
+
+  async function updateReview(payload) {
+    await api.put(`/reviews/${editing.review_id}`, payload);
+    setReviews((list) =>
+      list.map((r) => (r.review_id === editing.review_id ? { ...r, ...payload } : r)),
+    );
+    setEditing(null);
+  }
+
+  async function deleteReview(reviewId) {
+    await api.del(`/reviews/${reviewId}`);
+    setReviews((list) => list.filter((r) => r.review_id !== reviewId));
+  }
+
+  if (loading) return <p>Loading…</p>;
+  if (error)
+    return (
+      <p role="alert" style={{ color: "crimson" }}>
+        {error}
+      </p>
+    );
+  if (!restaurant) return null;
+
   return (
     <section>
-      <h2>Restaurant</h2>
-      <p>Details, reviews, and map for restaurant #{id}.</p>
+      <h2>{restaurant.restaurant_name}</h2>
+      <p style={{ color: "#555" }}>
+        {restaurant.cuisine_type} · {restaurant.location} · ★ {restaurant.rating}
+      </p>
+      <p>{restaurant.description}</p>
+
+      <MapView lat={restaurant.lat} lng={restaurant.lng} name={restaurant.restaurant_name} />
+
+      <h3>Reviews</h3>
+      {reviews.length === 0 && <p>No reviews yet.</p>}
+      {reviews.map((r) =>
+        editing?.review_id === r.review_id ? (
+          <ReviewForm key={r.review_id} initial={r} onSubmit={updateReview} submitLabel="Save changes" />
+        ) : (
+          <ReviewCard
+            key={r.review_id}
+            review={r}
+            canManage={!!user && user.user_id === r.user_id}
+            onEdit={() => setEditing(r)}
+            onDelete={() => deleteReview(r.review_id)}
+          />
+        ),
+      )}
+
+      {user ? (
+        <>
+          <h3>Write a review</h3>
+          <ReviewForm onSubmit={createReview} />
+        </>
+      ) : (
+        <p>Log in to write a review.</p>
+      )}
     </section>
   );
 }
