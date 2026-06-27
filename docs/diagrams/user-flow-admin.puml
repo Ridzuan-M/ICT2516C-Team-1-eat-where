@@ -1,0 +1,29 @@
+@startuml user-flow-admin
+title Eat Where? — Administrator Moderation Flow
+
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor #F7F9FC
+  BorderColor #4A6FA5
+  DiamondBackgroundColor #EEF3FA
+  DiamondBorderColor #2C3E50
+}
+
+start
+:Log in as administrator  [FR-AM05];
+:Open moderation / reports queue  [FR-RV01];
+
+if (Reported review violates policy?) then (yes)
+  :Hide / remove the review  [FR-RV01];
+else (no)
+  :Dismiss the report;
+endif
+
+if (Account misbehaving?) then (yes)
+  :Deactivate / remove account\nor adjust role  [FR-AM04];
+else (no)
+endif
+
+:Action recorded in audit log  [SR-11];
+stop
+@enduml

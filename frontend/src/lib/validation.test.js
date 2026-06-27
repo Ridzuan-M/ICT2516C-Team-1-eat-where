@@ -1,0 +1,22 @@
+import { email, password, rating, required } from "./validation";
+
+test("email validator", () => {
+  expect(email("a@b.com")).toBeNull();
+  expect(email("nope")).toMatch(/valid email/);
+});
+
+test("password validator", () => {
+  expect(password("longenough")).toBeNull();
+  expect(password("short")).toMatch(/8 characters/);
+});
+
+test("rating validator", () => {
+  expect(rating(5)).toBeNull();
+  expect(rating(0)).toMatch(/1 to 5/);
+  expect(rating(6)).toMatch(/1 to 5/);
+});
+
+test("required validator", () => {
+  expect(required("x")).toBeNull();
+  expect(required("")).toMatch(/required/);
+});

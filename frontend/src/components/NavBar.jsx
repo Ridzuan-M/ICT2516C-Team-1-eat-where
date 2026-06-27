@@ -1,0 +1,58 @@
+// Role-aware navigation. Shows only the links the current user can use
+// (SR-05/06 — UX layer; the route guard + server still enforce access).
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext.jsx";
+import styles from "./NavBar.module.css";
+
+const linkClass = ({ isActive }) =>
+  isActive ? `${styles.link} ${styles.linkActive}` : styles.link;
+
+export default function NavBar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    navigate("/");
+  }
+
+  return (
+    <nav className={styles.nav}>
+      <Link to="/" className={styles.brand}>
+        <span aria-hidden="true">🍜</span> Eat Where?
+      </Link>
+
+      <NavLink to="/" end className={linkClass}>
+        Home
+      </NavLink>
+      <NavLink to="/reviews" className={linkClass}>
+        Reviews
+      </NavLink>
+      {user && (
+        <NavLink to="/profile" className={linkClass}>
+          Profile
+        </NavLink>
+      )}
+      {user?.role === "administrator" && (
+        <NavLink to="/admin" className={linkClass}>
+          Admin
+        </NavLink>
+      )}
+
+      <span className={styles.spacer} />
+
+      {user ? (
+        <>
+          <span className={styles.greeting}>Hi, {user.name}</span>
+          <button type="button" onClick={handleLogout}>
+            Log out
+          </button>
+        </>
+      ) : (
+        <NavLink to="/login" className={linkClass}>
+          Login
+        </NavLink>
+      )}
+    </nav>
+  );
+}

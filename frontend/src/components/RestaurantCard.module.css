@@ -1,0 +1,47 @@
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-3);
+}
+.card:hover {
+  border-color: var(--accent);
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.name {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+.name a {
+  color: var(--text);
+}
+.name a:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+.meta {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 3px 0 0;
+}
+.ratingWrap {
+  text-align: right;
+  white-space: nowrap;
+}
+.score {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 3px 0 0;
+}
+.desc {
+  font-size: 14px;
+  margin: 10px 0 0;
+  line-height: 1.6;
+}

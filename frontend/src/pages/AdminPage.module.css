@@ -1,0 +1,32 @@
+.heading {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 var(--space-2);
+}
+.note {
+  color: var(--text-muted);
+  margin: 0 0 var(--space-4);
+}
+.section {
+  font-size: 18px;
+  font-weight: 600;
+  margin: var(--space-5) 0 var(--space-3);
+}
+.tableWrap {
+  overflow-x: auto;
+}
+.table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 420px;
+}
+.cell {
+  border-bottom: 1px solid var(--border);
+  padding: 10px 12px;
+  text-align: left;
+}
+.head {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
