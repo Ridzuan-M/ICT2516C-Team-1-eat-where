@@ -9,7 +9,7 @@
 #   Augustine Chan Yi Ren (2300411)              -> @augustinecyr
 #   Teo Kian Sin (2570415)                       -> @teoks
 #   Muhammad Ridzuan Bin Mokhtar (2403790)       -> @Ridzuan-M
-#   Kyaw Thiri Thar (2403865)                    -> @kyaw
+#   Kyaw Thiri Thar (2403865)                    -> @kiwifreenbecky0508
 
 # Default — any change needs at least one listed owner's review
 *                       @nicholaskuekX @jcgthb97
@@ -31,7 +31,7 @@
 /backend/tests/         @teoks
 
 # Frontend
-/frontend/              @kyaw
+/frontend/              @kiwifreenbecky0508
 
 # Docs & diagrams
 /docs/                  @jcgthb97

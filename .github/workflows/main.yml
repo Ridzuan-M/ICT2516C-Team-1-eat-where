@@ -16,6 +16,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read   # gitleaks-action reads PR commits on pull_request events
 
 jobs:
   lint:
@@ -29,7 +30,7 @@ jobs:
       - run: pip install ruff && ruff check backend
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
       - run: |
           if [ -f frontend/package.json ]; then
             cd frontend && npm ci && npm run lint
@@ -49,7 +50,7 @@ jobs:
           fi
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
       - run: |
           if [ -f frontend/package.json ]; then
             cd frontend && npm ci && npm test
@@ -97,7 +98,7 @@ jobs:
     environment: production
     steps:
       - name: Deploy over SSH
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
