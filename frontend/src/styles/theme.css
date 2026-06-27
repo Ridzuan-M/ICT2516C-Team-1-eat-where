@@ -1,0 +1,109 @@
+/* Design tokens + base styles for Eat Where? (warm, food-forward, clean).
+   System font stack only — no webfonts (fast + CSP-friendly). */
+:root {
+  /* color */
+  --bg: #fbf8f4;            /* warm off-white page */
+  --surface: #ffffff;       /* cards */
+  --surface-2: #f5f0ea;     /* subtle fills / hover */
+  --text: #2a2622;          /* warm charcoal */
+  --text-muted: #7a726a;    /* secondary text */
+  --accent: #e8622c;        /* terracotta — brand, links, primary */
+  --accent-hover: #c9521f;
+  --star: #f59e0b;          /* amber ratings */
+  --border: #ece6df;        /* hairline */
+  --danger: #c0392b;
+  --success: #2e7d52;
+
+  /* spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* radius + layout */
+  --radius: 8px;
+  --radius-lg: 12px;
+  --maxw: 960px;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+/* form controls — consistent look across the app */
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+}
+button:hover {
+  background: var(--surface-2);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* primary action */
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.btn-primary:hover {
+  background: var(--accent-hover);
+}

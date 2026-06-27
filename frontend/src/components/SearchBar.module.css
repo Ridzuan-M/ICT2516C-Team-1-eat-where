@@ -1,0 +1,12 @@
+.wrap {
+  margin-bottom: var(--space-3);
+}
+.label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.input {
+  width: 100%;
+}

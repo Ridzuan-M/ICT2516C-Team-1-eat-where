@@ -1,0 +1,15 @@
+.row {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-5);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+}
+.label {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}

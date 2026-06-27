@@ -1,0 +1,21 @@
+.group {
+  display: inline-flex;
+  line-height: 1;
+}
+.filled {
+  color: var(--star);
+}
+.empty {
+  color: var(--text-muted);
+}
+.btn {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: 1.25rem;
+  line-height: 1;
+  padding: 0;
+}
+.display {
+  font-size: 1rem;
+}

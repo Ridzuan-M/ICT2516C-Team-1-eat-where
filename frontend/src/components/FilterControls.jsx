@@ -1,12 +1,15 @@
 // Cuisine / location / rating filters (FR-RV02). Controlled by the parent.
+import styles from "./FilterControls.module.css";
+
 export default function FilterControls({ filters, cuisines, onChange }) {
   const set = (key) => (e) => onChange({ ...filters, [key]: e.target.value });
 
   return (
-    <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginBottom: "1rem" }}>
-      <div>
-        <label htmlFor="cuisine">Cuisine</label>
-        <br />
+    <div className={styles.row}>
+      <div className={styles.field}>
+        <label htmlFor="cuisine" className={styles.label}>
+          Cuisine
+        </label>
         <select id="cuisine" value={filters.cuisine} onChange={set("cuisine")}>
           <option value="">All</option>
           {cuisines.map((c) => (
@@ -17,9 +20,10 @@ export default function FilterControls({ filters, cuisines, onChange }) {
         </select>
       </div>
 
-      <div>
-        <label htmlFor="location">Location</label>
-        <br />
+      <div className={styles.field}>
+        <label htmlFor="location" className={styles.label}>
+          Location
+        </label>
         <input
           id="location"
           value={filters.location}
@@ -28,9 +32,10 @@ export default function FilterControls({ filters, cuisines, onChange }) {
         />
       </div>
 
-      <div>
-        <label htmlFor="minRating">Min rating</label>
-        <br />
+      <div className={styles.field}>
+        <label htmlFor="minRating" className={styles.label}>
+          Min rating
+        </label>
         <select id="minRating" value={filters.minRating} onChange={set("minRating")}>
           <option value="0">Any</option>
           <option value="3">3+</option>
