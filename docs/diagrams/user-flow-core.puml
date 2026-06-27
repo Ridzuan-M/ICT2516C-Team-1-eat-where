@@ -1,0 +1,41 @@
+@startuml user-flow-core
+title Eat Where? — Core User Flow (Guest -> Reviewer)
+
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor #F7F9FC
+  BorderColor #4A6FA5
+  DiamondBackgroundColor #EEF3FA
+  DiamondBorderColor #2C3E50
+}
+
+start
+:Land on Homepage;
+:View featured / top-rated eateries;
+
+if (Search or filter?) then (yes)
+  :Search restaurants\n(cuisine, rating, location)  [FR-RV02];
+else (no)
+endif
+
+:Read reviews & ratings  [FR-RV02];
+:View restaurant on map  [FR-RV03];
+
+if (Want to write a review?) then (yes)
+  if (Logged in?) then (no)
+    if (Have an account?) then (no)
+      :Register\n(name, email, password, role)  [FR-AM01];
+    else (yes)
+    endif
+    :Log in (email + password)  [FR-AM05];
+  else (yes)
+  endif
+  :Write review\n(rating 1-5 + text, tag location)  [FR-RV01];
+  :Edit / delete own review  [FR-RV01];
+  :Manage profile\n(view / update)  [FR-AM02/03];
+  stop
+else (no)
+  :Leave satisfied (read-only);
+  stop
+endif
+@enduml

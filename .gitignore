@@ -43,6 +43,9 @@ npm-debug.log*
 db/data/
 *.sql.bak
 
+# ---- Local-only docs (not shared in the repo) ----
+docs/FRONTEND_PLAN.md
+
 # ---- OS / Editor ----
 .DS_Store
 Thumbs.db
