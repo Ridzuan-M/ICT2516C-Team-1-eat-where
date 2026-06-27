@@ -1,0 +1,18 @@
+.field {
+  margin-bottom: var(--space-3);
+}
+.label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.textarea {
+  width: 100%;
+  resize: vertical;
+}
+.error {
+  color: var(--danger);
+  font-size: 14px;
+  margin: 4px 0 0;
+}

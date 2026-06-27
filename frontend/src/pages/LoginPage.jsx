@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
 import FormField from "../components/FormField.jsx";
 import * as validate from "../lib/validation.js";
+import styles from "./LoginPage.module.css";
 
 export default function LoginPage() {
   const { login, register } = useAuth();
@@ -69,10 +70,11 @@ export default function LoginPage() {
   }
 
   return (
-    <section style={{ maxWidth: 360 }}>
-      <h2>{mode === "login" ? "Log in" : "Create account"}</h2>
+    <section className={styles.wrap}>
+      <div className={styles.card}>
+        <h2 className={styles.heading}>{mode === "login" ? "Log in" : "Create account"}</h2>
 
-      <form onSubmit={handleSubmit} noValidate>
+        <form onSubmit={handleSubmit} noValidate>
         {mode === "register" && (
           <FormField label="Name" id="name" value={form.name} onChange={update("name")} error={errors.name} />
         )}
@@ -80,10 +82,11 @@ export default function LoginPage() {
         <FormField label="Password" id="password" type="password" value={form.password} onChange={update("password")} error={errors.password} />
 
         {mode === "register" && (
-          <div style={{ marginBottom: "0.75rem" }}>
-            <label htmlFor="role">Role</label>
-            <br />
-            <select id="role" value={form.role} onChange={update("role")}>
+          <div className={styles.field}>
+            <label htmlFor="role" className={styles.label}>
+              Role
+            </label>
+            <select id="role" className={styles.select} value={form.role} onChange={update("role")}>
               <option value="reviewer">Reviewer</option>
               <option value="merchant">Merchant</option>
             </select>
@@ -91,22 +94,23 @@ export default function LoginPage() {
         )}
 
         {serverError && (
-          <p role="alert" style={{ color: "crimson" }}>
+          <p role="alert" className={styles.server}>
             {serverError}
           </p>
         )}
 
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Please wait…" : mode === "login" ? "Log in" : "Create account"}
-        </button>
-      </form>
+          <button type="submit" className={`btn-primary ${styles.submit}`} disabled={submitting}>
+            {submitting ? "Please wait…" : mode === "login" ? "Log in" : "Create account"}
+          </button>
+        </form>
 
-      <p style={{ marginTop: "1rem" }}>
-        {mode === "login" ? "No account? " : "Have an account? "}
-        <button type="button" onClick={switchMode} style={{ background: "none", border: 0, color: "#4A6FA5", cursor: "pointer", padding: 0 }}>
-          {mode === "login" ? "Create one" : "Log in"}
-        </button>
-      </p>
+        <p className={styles.switch}>
+          {mode === "login" ? "No account? " : "Have an account? "}
+          <button type="button" onClick={switchMode} className={styles.linkBtn}>
+            {mode === "login" ? "Create one" : "Log in"}
+          </button>
+        </p>
+      </div>
     </section>
   );
 }

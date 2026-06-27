@@ -7,3 +7,9 @@
 .main {
   margin-top: var(--space-5);
 }
+
+@media (max-width: 600px) {
+  .page {
+    padding: var(--space-4) var(--space-3) var(--space-5);
+  }
+}

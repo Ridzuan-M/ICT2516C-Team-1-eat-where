@@ -8,6 +8,7 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import FormField from "../components/FormField.jsx";
 import ReviewCard from "../components/ReviewCard.jsx";
 import * as validate from "../lib/validation.js";
+import styles from "./ProfilePage.module.css";
 
 export default function ProfilePage() {
   const { user, updateUser } = useAuth();
@@ -87,16 +88,17 @@ export default function ProfilePage() {
   if (!user) return null; // protected route — shouldn't render logged-out
 
   return (
-    <section style={{ maxWidth: 480 }}>
-      <h2>Profile</h2>
+    <section className={styles.wrap}>
+      <h2 className={styles.heading}>Profile</h2>
 
       <form onSubmit={handleSave} noValidate>
         <FormField label="Name" id="name" value={form.name} onChange={update("name")} error={errors.name} />
         <FormField label="Email" id="email" type="email" value={form.email} onChange={update("email")} error={errors.email} />
-        <div style={{ marginBottom: "0.75rem" }}>
-          <label htmlFor="bio">Bio</label>
-          <br />
-          <textarea id="bio" rows={3} value={form.bio} onChange={update("bio")} />
+        <div className={styles.field}>
+          <label htmlFor="bio" className={styles.label}>
+            Bio
+          </label>
+          <textarea id="bio" className={styles.textarea} rows={3} value={form.bio} onChange={update("bio")} />
         </div>
         <FormField
           label="New password (leave blank to keep)"
@@ -108,30 +110,30 @@ export default function ProfilePage() {
         />
 
         {status && (
-          <p role="status" style={{ color: "green" }}>
+          <p role="status" className={styles.status}>
             {status}
           </p>
         )}
         {serverError && (
-          <p role="alert" style={{ color: "crimson" }}>
+          <p role="alert" className={styles.error}>
             {serverError}
           </p>
         )}
 
-        <button type="submit" disabled={saving}>
+        <button type="submit" className="btn-primary" disabled={saving}>
           {saving ? "Saving…" : "Save changes"}
         </button>
       </form>
 
-      <h3>Your reviews</h3>
+      <h3 className={styles.section}>Your reviews</h3>
       {reviews.length === 0 ? (
-        <p>You haven&apos;t written any reviews yet.</p>
+        <p className={styles.note}>You haven&apos;t written any reviews yet.</p>
       ) : (
         reviews.map((r) => <ReviewCard key={r.review_id} review={r} />)
       )}
 
-      <h3 style={{ marginTop: "2rem" }}>Danger zone</h3>
-      <button type="button" onClick={handleDelete} style={{ color: "crimson" }}>
+      <h3 className={styles.section}>Danger zone</h3>
+      <button type="button" onClick={handleDelete} className={styles.danger}>
         Delete account
       </button>
     </section>
