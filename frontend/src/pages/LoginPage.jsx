@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
+import FormField from "../components/FormField.jsx";
 import * as validate from "../lib/validation.js";
 
 export default function LoginPage() {
@@ -73,10 +74,10 @@ export default function LoginPage() {
 
       <form onSubmit={handleSubmit} noValidate>
         {mode === "register" && (
-          <Field label="Name" id="name" value={form.name} onChange={update("name")} error={errors.name} />
+          <FormField label="Name" id="name" value={form.name} onChange={update("name")} error={errors.name} />
         )}
-        <Field label="Email" id="email" type="email" value={form.email} onChange={update("email")} error={errors.email} />
-        <Field label="Password" id="password" type="password" value={form.password} onChange={update("password")} error={errors.password} />
+        <FormField label="Email" id="email" type="email" value={form.email} onChange={update("email")} error={errors.email} />
+        <FormField label="Password" id="password" type="password" value={form.password} onChange={update("password")} error={errors.password} />
 
         {mode === "register" && (
           <div style={{ marginBottom: "0.75rem" }}>
@@ -107,16 +108,5 @@ export default function LoginPage() {
         </button>
       </p>
     </section>
-  );
-}
-
-function Field({ label, id, type = "text", value, onChange, error }) {
-  return (
-    <div style={{ marginBottom: "0.75rem" }}>
-      <label htmlFor={id}>{label}</label>
-      <br />
-      <input id={id} type={type} value={value} onChange={onChange} aria-invalid={!!error} />
-      {error && <p style={{ color: "crimson", margin: "0.25rem 0 0" }}>{error}</p>}
-    </div>
   );
 }

@@ -27,8 +27,13 @@ export const mockApi = {
     }
 
     if (path.startsWith("/reviews")) {
-      const rid = new URLSearchParams(path.split("?")[1] || "").get("restaurant_id");
-      return rid ? reviews.filter((rv) => rv.restaurant_id === Number(rid)) : reviews;
+      const params = new URLSearchParams(path.split("?")[1] || "");
+      const rid = params.get("restaurant_id");
+      const uid = params.get("user_id");
+      let result = reviews;
+      if (rid) result = result.filter((rv) => rv.restaurant_id === Number(rid));
+      if (uid) result = result.filter((rv) => rv.user_id === Number(uid));
+      return result;
     }
 
     throw new ApiError(404);

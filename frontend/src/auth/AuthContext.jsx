@@ -41,7 +41,8 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
-  const value = { user, loading, login, register, logout };
+  // updateUser(u) reflects a profile edit; updateUser(null) clears on deletion.
+  const value = { user, loading, login, register, logout, updateUser: setUser };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
