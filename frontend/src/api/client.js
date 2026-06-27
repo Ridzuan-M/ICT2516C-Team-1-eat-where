@@ -37,6 +37,11 @@ async function request(path, { method = "GET", body, headers } = {}) {
   });
 
   if (!res.ok) {
+    // Session expired / not authenticated: signal the app to drop auth state.
+    // AuthContext listens and clears the user, so guards redirect to /login.
+    if (res.status === 401) {
+      window.dispatchEvent(new Event("auth:unauthorized"));
+    }
     // Central, generic error handling — never surface raw server errors (SR-09).
     throw new ApiError(res.status);
   }

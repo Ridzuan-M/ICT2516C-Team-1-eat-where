@@ -22,6 +22,12 @@ export function AuthProvider({ children }) {
         setUser(null);
       })
       .finally(() => setLoading(false));
+
+    // If any request later returns 401 (session expired), drop auth state —
+    // route guards then send the user to /login.
+    const onUnauthorized = () => setUser(null);
+    window.addEventListener("auth:unauthorized", onUnauthorized);
+    return () => window.removeEventListener("auth:unauthorized", onUnauthorized);
   }, []);
 
   async function login(email, password) {
