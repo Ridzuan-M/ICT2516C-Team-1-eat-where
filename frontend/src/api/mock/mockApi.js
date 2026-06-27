@@ -18,6 +18,7 @@ export const mockApi = {
       return session;
     }
     if (path === "/restaurants") return restaurants;
+    if (path === "/admin/users") return users;
 
     const detail = path.match(/^\/restaurants\/(\d+)$/);
     if (detail) {
@@ -71,6 +72,7 @@ export const mockApi = {
       return session;
     }
     if (/^\/reviews\/\d+$/.test(path)) return { ok: true, ...body };
+    if (/^\/admin\/users\/\d+$/.test(path)) return { ok: true, ...body };
     throw new ApiError(404);
   },
 

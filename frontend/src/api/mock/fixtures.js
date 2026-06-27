@@ -8,6 +8,7 @@ export const users = [
     email: "rachel@example.com",
     role: "reviewer",
     bio: "I eat out far too often.",
+    status: "active",
   },
   {
     user_id: 2,
@@ -15,6 +16,7 @@ export const users = [
     email: "aisha@example.com",
     role: "administrator",
     bio: "",
+    status: "active",
   },
 ];
 
