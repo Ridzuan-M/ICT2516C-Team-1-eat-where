@@ -16,7 +16,7 @@ REPO_URL="${REPO_URL:-}"
 echo "==> [1/4] Checking Docker..."
 if ! command -v docker >/dev/null 2>&1; then
   echo "ERROR: Docker is not installed." >&2
-  echo "  Ubuntu: sudo apt-get update && sudo apt-get install -y docker.io docker-compose-plugin" >&2
+  echo "  Run scripts/provision.sh first to set up the Pre-requisites and Docker" >&2
   exit 1
 fi
 if ! docker compose version >/dev/null 2>&1; then
