@@ -25,9 +25,7 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(100), nullable=False)
     target_type: Mapped[str | None] = mapped_column(String(50))
     target_id: Mapped[int | None] = mapped_column(Integer)
-    timestamp: Mapped[datetime] = mapped_column(
-        DateTime, server_default=func.now()
-    )
+    timestamp: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     def __repr__(self) -> str:
         return f"<AuditLog {self.audit_id} {self.action}>"

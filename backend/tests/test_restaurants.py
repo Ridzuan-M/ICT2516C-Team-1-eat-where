@@ -17,10 +17,13 @@ from tests.conftest import auth_cookies
 
 # ---------- Read operations (public) ----------
 
+
 class TestListRestaurants:
     """FR-RV02: Anyone can list restaurants."""
 
-    def test_list_restaurants_returns_200(self, client: TestClient, db: Session) -> None:
+    def test_list_restaurants_returns_200(
+        self, client: TestClient, db: Session
+    ) -> None:
         merchant = _create_user(db, "Merchant1", "m1@example.com", UserRole.MERCHANT)
         _create_restaurant(db, "Tampines Tom Yum", "Thai", merchant.user_id)
         _create_restaurant(db, "Clementi Chicken Rice", "Singaporean", merchant.user_id)
@@ -31,7 +34,10 @@ class TestListRestaurants:
         data = response.json()
         assert isinstance(data, list)
         assert len(data) == 2
-        assert data[0]["restaurant_name"] in ("Tampines Tom Yum", "Clementi Chicken Rice")
+        assert data[0]["restaurant_name"] in (
+            "Tampines Tom Yum",
+            "Clementi Chicken Rice",
+        )
 
     def test_list_restaurants_empty_returns_empty_list(
         self, client: TestClient
@@ -40,7 +46,9 @@ class TestListRestaurants:
         assert response.status_code == 200
         assert response.json() == []
 
-    def test_list_restaurants_unauthenticated_ok(self, client: TestClient, db: Session) -> None:
+    def test_list_restaurants_unauthenticated_ok(
+        self, client: TestClient, db: Session
+    ) -> None:
         """Guests can browse restaurants (SR-07: read-only allowed)."""
         merchant = _create_user(db, "M2", "m2@example.com", UserRole.MERCHANT)
         _create_restaurant(db, "Public Eatery", "Western", merchant.user_id)
@@ -72,6 +80,7 @@ class TestGetRestaurant:
 
 
 # ---------- Write operations (authenticated) ----------
+
 
 class TestCreateRestaurant:
     """Only merchants and admins can create restaurants (SR-05)."""
@@ -113,9 +122,7 @@ class TestCreateRestaurant:
     def test_create_restaurant_unauthenticated_returns_401(
         self, client: TestClient
     ) -> None:
-        response = client.post(
-            "/api/restaurants", json={"restaurant_name": "No Auth"}
-        )
+        response = client.post("/api/restaurants", json={"restaurant_name": "No Auth"})
         assert response.status_code == 401
 
     def test_create_restaurant_missing_name_returns_422(
@@ -196,9 +203,8 @@ class TestSearchFilter:
 
 # ---------- Helpers ----------
 
-def _create_user(
-    db: Session, name: str, email: str, role: UserRole
-) -> User:
+
+def _create_user(db: Session, name: str, email: str, role: UserRole) -> User:
     user = User(
         name=name,
         email=email,

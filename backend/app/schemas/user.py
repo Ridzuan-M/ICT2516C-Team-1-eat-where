@@ -12,6 +12,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 
 # ---- Request schemas ----
 
+
 class UserCreate(BaseModel):
     """Registration payload (FR-AM01)."""
 
@@ -51,12 +52,11 @@ class AdminUserPatch(BaseModel):
     role: str | None = Field(
         default=None, pattern=r"^(reviewer|merchant|administrator)$"
     )
-    status: str | None = Field(
-        default=None, pattern=r"^(active|hidden|deactivated)$"
-    )
+    status: str | None = Field(default=None, pattern=r"^(active|hidden|deactivated)$")
 
 
 # ---- Response schemas ----
+
 
 class UserOut(BaseModel):
     """Public-safe user representation — never includes password (SR-09)."""

@@ -5,7 +5,6 @@ rating bounds validation, admin moderation (remove any), and query by
 restaurant/user.
 """
 
-
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -16,6 +15,7 @@ from tests.conftest import auth_cookies
 
 
 # ---------- Create ----------
+
 
 class TestCreateReview:
     """FR-RV01: Authenticated users can submit reviews."""
@@ -46,7 +46,11 @@ class TestCreateReview:
         _, restaurant = _setup_reviewer_and_restaurant(db)
         response = client.post(
             "/api/reviews",
-            json={"restaurant_id": restaurant.restaurant_id, "rating": 3, "review_text": "Ok"},
+            json={
+                "restaurant_id": restaurant.restaurant_id,
+                "rating": 3,
+                "review_text": "Ok",
+            },
         )
         assert response.status_code == 401
 
@@ -86,13 +90,18 @@ class TestCreateReview:
         reviewer, restaurant = _setup_reviewer_and_restaurant(db)
         response = client.post(
             "/api/reviews",
-            json={"restaurant_id": restaurant.restaurant_id, "rating": 3, "review_text": ""},
+            json={
+                "restaurant_id": restaurant.restaurant_id,
+                "rating": 3,
+                "review_text": "",
+            },
             cookies=auth_cookies(reviewer),
         )
         assert response.status_code == 422
 
 
 # ---------- Read ----------
+
 
 class TestListReviews:
     """FR-RV02: Query reviews by restaurant or user."""
@@ -104,9 +113,7 @@ class TestListReviews:
         _create_review(db, reviewer.user_id, restaurant.restaurant_id, 5, "Amazing!")
         db.commit()
 
-        response = client.get(
-            f"/api/reviews?restaurant_id={restaurant.restaurant_id}"
-        )
+        response = client.get(f"/api/reviews?restaurant_id={restaurant.restaurant_id}")
         assert response.status_code == 200
         data = response.json()
         assert len(data) == 1
@@ -132,6 +139,7 @@ class TestListReviews:
 
 # ---------- Update ----------
 
+
 class TestUpdateReview:
     """Authors can edit their own reviews (SR-05)."""
 
@@ -139,7 +147,9 @@ class TestUpdateReview:
         self, client: TestClient, db: Session
     ) -> None:
         reviewer, restaurant = _setup_reviewer_and_restaurant(db)
-        review = _create_review(db, reviewer.user_id, restaurant.restaurant_id, 3, "Okay")
+        review = _create_review(
+            db, reviewer.user_id, restaurant.restaurant_id, 3, "Okay"
+        )
         db.commit()
 
         response = client.put(
@@ -169,6 +179,7 @@ class TestUpdateReview:
 
 # ---------- Delete ----------
 
+
 class TestDeleteReview:
     """Authors can delete their own reviews; admins can delete any (SR-05, SR-06)."""
 
@@ -176,7 +187,9 @@ class TestDeleteReview:
         self, client: TestClient, db: Session
     ) -> None:
         reviewer, restaurant = _setup_reviewer_and_restaurant(db)
-        review = _create_review(db, reviewer.user_id, restaurant.restaurant_id, 2, "Meh")
+        review = _create_review(
+            db, reviewer.user_id, restaurant.restaurant_id, 2, "Meh"
+        )
         db.commit()
 
         response = client.delete(
@@ -221,6 +234,7 @@ class TestDeleteReview:
 
 # ---------- Helpers ----------
 
+
 def _setup_reviewer_and_restaurant(db: Session) -> tuple[User, Restaurant]:
     """Create and flush a reviewer + restaurant, return both. Caller commits."""
     reviewer = _create_user(db, "Reviewer1", "rev1@example.com", UserRole.REVIEWER)
@@ -229,9 +243,7 @@ def _setup_reviewer_and_restaurant(db: Session) -> tuple[User, Restaurant]:
     return reviewer, restaurant
 
 
-def _create_user(
-    db: Session, name: str, email: str, role: UserRole
-) -> User:
+def _create_user(db: Session, name: str, email: str, role: UserRole) -> User:
     user = User(
         name=name,
         email=email,

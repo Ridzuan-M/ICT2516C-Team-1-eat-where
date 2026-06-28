@@ -42,9 +42,7 @@ class Report(Base):
         default=ReportStatus.OPEN,
         nullable=False,
     )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     def __repr__(self) -> str:
         return f"<Report {self.report_id} {self.target_type}/{self.target_id}>"

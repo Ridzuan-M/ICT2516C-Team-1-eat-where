@@ -23,6 +23,7 @@ router = APIRouter(prefix="/api/reviews", tags=["reviews"])
 # Public read endpoints (SR-07: unauthenticated access allowed).
 # ---------------------------------------------------------------------------
 
+
 @router.get("", response_model=list[ReviewOut])
 def list_reviews(
     db: Annotated[Session, Depends(get_db)],
@@ -43,6 +44,7 @@ def list_reviews(
 # ---------------------------------------------------------------------------
 # Write endpoints (authenticated).
 # ---------------------------------------------------------------------------
+
 
 @router.post("", response_model=ReviewOut, status_code=status.HTTP_201_CREATED)
 def create_review(
@@ -83,7 +85,9 @@ def update_review(
     """Edit your own review (SR-05: ownership enforced)."""
     review = db.get(Review, review_id)
     if not review:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Review not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Review not found."
+        )
 
     if review.user_id != user.user_id:
         raise HTTPException(
@@ -110,10 +114,15 @@ def delete_review(
     """Delete your own review — admin can delete any (SR-05, SR-06)."""
     review = db.get(Review, review_id)
     if not review:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Review not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Review not found."
+        )
 
     # Author can delete own; admin can delete any.
-    if review.user_id != user.user_id and getattr(user.role, "value", user.role) != "administrator":
+    if (
+        review.user_id != user.user_id
+        and getattr(user.role, "value", user.role) != "administrator"
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You can only delete your own reviews.",

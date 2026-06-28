@@ -14,6 +14,7 @@ from tests.conftest import auth_cookies
 
 # ---------- Profile (self-service) ----------
 
+
 class TestGetProfile:
     """FR-AM02: View own profile."""
 
@@ -58,7 +59,9 @@ class TestUpdateProfile:
         self, client: TestClient, db: Session
     ) -> None:
         user1 = _create_user(db, "Jack", "jack@example.com", UserRole.REVIEWER)
-        _user2 = _create_user(db, "Jill", "jill@example.com", UserRole.REVIEWER)  # occupies jill@
+        _user2 = _create_user(
+            db, "Jill", "jill@example.com", UserRole.REVIEWER
+        )  # occupies jill@
         db.commit()
 
         response = client.put(
@@ -100,6 +103,7 @@ class TestDeleteAccount:
 
 
 # ---------- Admin user management ----------
+
 
 class TestAdminListUsers:
     """FR-AM04: Admin lists all users."""
@@ -181,9 +185,8 @@ class TestAdminPatchUser:
 
 # ---------- Helpers ----------
 
-def _create_user(
-    db: Session, name: str, email: str, role: UserRole
-) -> User:
+
+def _create_user(db: Session, name: str, email: str, role: UserRole) -> User:
     user = User(
         name=name,
         email=email,

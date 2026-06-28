@@ -49,7 +49,13 @@ def register(
     db.add(user)
     db.flush()  # get user.user_id
 
-    log_action(db, user_id=user.user_id, action="user.register", target_type="user", target_id=user.user_id)
+    log_action(
+        db,
+        user_id=user.user_id,
+        action="user.register",
+        target_type="user",
+        target_id=user.user_id,
+    )
 
     # Issue JWT session cookie (SR-02).
     token = create_access_token(subject=str(user.user_id), role=_role_str(user))
@@ -87,7 +93,13 @@ def login(
             detail="Account has been deactivated.",
         )
 
-    log_action(db, user_id=user.user_id, action="user.login", target_type="user", target_id=user.user_id)
+    log_action(
+        db,
+        user_id=user.user_id,
+        action="user.login",
+        target_type="user",
+        target_id=user.user_id,
+    )
 
     token = create_access_token(subject=str(user.user_id), role=_role_str(user))
     _set_auth_cookie(response, token)
@@ -103,7 +115,13 @@ def logout(
     db: Annotated[Session, Depends(get_db)],
 ) -> None:
     """Clear the session cookie — logout (SR-02)."""
-    log_action(db, user_id=user.user_id, action="user.logout", target_type="user", target_id=user.user_id)
+    log_action(
+        db,
+        user_id=user.user_id,
+        action="user.logout",
+        target_type="user",
+        target_id=user.user_id,
+    )
     db.commit()
 
     response.delete_cookie(
@@ -118,6 +136,7 @@ def logout(
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _set_auth_cookie(response: Response, token: str) -> None:
     """Set the JWT as an HttpOnly, SameSite=Strict cookie (SR-02, SR-09)."""

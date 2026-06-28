@@ -23,6 +23,7 @@ router = APIRouter(prefix="/api/restaurants", tags=["restaurants"])
 # Public read endpoints (SR-07: unauthenticated access allowed).
 # ---------------------------------------------------------------------------
 
+
 @router.get("", response_model=list[RestaurantOut])
 def list_restaurants(
     db: Annotated[Session, Depends(get_db)],
@@ -51,13 +52,16 @@ def get_restaurant(
     """Get a single restaurant by id."""
     restaurant = db.get(Restaurant, restaurant_id)
     if not restaurant:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Restaurant not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Restaurant not found."
+        )
     return restaurant
 
 
 # ---------------------------------------------------------------------------
 # Write endpoints (SR-05: merchant or admin required).
 # ---------------------------------------------------------------------------
+
 
 @router.post("", response_model=RestaurantOut, status_code=status.HTTP_201_CREATED)
 def create_restaurant(
@@ -100,10 +104,15 @@ def update_restaurant(
     """Update a restaurant (owner or admin only — SR-05, SR-06)."""
     restaurant = db.get(Restaurant, restaurant_id)
     if not restaurant:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Restaurant not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Restaurant not found."
+        )
 
     # Ownership check: only the merchant who owns it or an admin can update.
-    if restaurant.merchant_id != user.user_id and getattr(user.role, "value", user.role) != "administrator":
+    if (
+        restaurant.merchant_id != user.user_id
+        and getattr(user.role, "value", user.role) != "administrator"
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You can only edit your own restaurant.",

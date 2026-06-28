@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 # ---- Request schemas ----
 
+
 class ReviewCreate(BaseModel):
     """Payload for submitting a new review (FR-RV01)."""
 
@@ -27,6 +28,7 @@ class ReviewUpdate(BaseModel):
 
 
 # ---- Response schemas ----
+
 
 class ReviewOut(BaseModel):
     """Review as returned to clients."""

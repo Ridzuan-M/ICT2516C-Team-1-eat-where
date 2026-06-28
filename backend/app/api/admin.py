@@ -17,12 +17,15 @@ from app.models.user import User, UserRole, UserStatus
 from app.schemas.review import ReviewOut
 from app.schemas.user import AdminUserPatch, UserOut
 
-router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(admin_required)])
+router = APIRouter(
+    prefix="/api/admin", tags=["admin"], dependencies=[Depends(admin_required)]
+)
 
 
 # ---------------------------------------------------------------------------
 # User management
 # ---------------------------------------------------------------------------
+
 
 @router.get("/users", response_model=list[UserOut])
 def list_users(
@@ -42,7 +45,9 @@ def patch_user(
     """Change a user's role or status (admin only — SR-06)."""
     target = db.get(User, user_id)
     if not target:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found."
+        )
 
     if payload.role is not None:
         old_role = getattr(target.role, "value", target.role)
@@ -80,6 +85,7 @@ def patch_user(
 # ---------------------------------------------------------------------------
 # Review moderation
 # ---------------------------------------------------------------------------
+
 
 @router.get("/reviews", response_model=list[ReviewOut])
 def list_all_reviews(

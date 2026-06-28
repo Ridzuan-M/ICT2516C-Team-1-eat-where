@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 # ---- Request schemas ----
 
+
 class RestaurantCreate(BaseModel):
     """Payload for creating a new restaurant (merchant/admin)."""
 
@@ -32,12 +33,11 @@ class RestaurantUpdate(BaseModel):
     latitude: Decimal | None = Field(default=None, ge=-90, le=90)
     longitude: Decimal | None = Field(default=None, ge=-180, le=180)
     description: str | None = Field(default=None, max_length=2000)
-    status: str | None = Field(
-        default=None, pattern=r"^(active|hidden|closed)$"
-    )
+    status: str | None = Field(default=None, pattern=r"^(active|hidden|closed)$")
 
 
 # ---- Response schemas ----
+
 
 class RestaurantOut(BaseModel):
     """Restaurant as returned to clients — includes computed avg_rating."""

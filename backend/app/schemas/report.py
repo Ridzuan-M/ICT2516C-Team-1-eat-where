@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 # ---- Request schemas ----
 
+
 class ReportCreate(BaseModel):
     """Payload for reporting a review or restaurant."""
 
@@ -20,6 +21,7 @@ class ReportCreate(BaseModel):
 
 
 # ---- Response schemas ----
+
 
 class ReportOut(BaseModel):
     """Report as returned to admins."""

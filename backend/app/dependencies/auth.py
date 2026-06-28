@@ -44,6 +44,7 @@ def _role_str(user: User) -> str:
 # Core dependency: resolve the current user from the JWT cookie.
 # ---------------------------------------------------------------------------
 
+
 def get_current_user(
     db: Annotated[Session, Depends(get_db)],
     token: Annotated[str | None, Cookie(alias=JWT_COOKIE)] = None,
@@ -84,6 +85,7 @@ def get_current_user(
 # RBAC dependency factory: require one of the listed roles.
 # ---------------------------------------------------------------------------
 
+
 def require_role(*allowed_roles: str):
     """Dependency factory enforcing RBAC by role (SR-05, SR-06).
 
@@ -107,6 +109,7 @@ def require_role(*allowed_roles: str):
 # ---------------------------------------------------------------------------
 # Convenience: admin-only gate.
 # ---------------------------------------------------------------------------
+
 
 def admin_required(
     user: Annotated[User, Depends(get_current_user)],

@@ -62,6 +62,7 @@ _TestSessionLocal = sessionmaker(bind=_engine, autoflush=False, autocommit=False
 
 # ---- Dependency override ----
 
+
 def _override_get_db() -> Generator[Session, None, None]:
     """Test replacement for app.core.database.get_db."""
     db = _TestSessionLocal()
@@ -75,6 +76,7 @@ app.dependency_overrides[get_db] = _override_get_db
 
 
 # ---- Fixtures ----
+
 
 @pytest.fixture(autouse=True)
 def _setup_db() -> Generator[None, None, None]:
@@ -112,6 +114,7 @@ def client() -> TestClient:
 
 # ---- Auth helpers for tests ----
 
+
 def auth_cookies(user: User) -> dict[str, str]:
     """Return a cookie dict that authenticates as `user`.
 
@@ -128,4 +131,3 @@ def auth_cookies(user: User) -> dict[str, str]:
 def csrf_header() -> dict[str, str]:
     """Return the X-CSRF-Token header matching the test CSRF cookie."""
     return {CSRF_HEADER: "test-csrf-token"}
-
