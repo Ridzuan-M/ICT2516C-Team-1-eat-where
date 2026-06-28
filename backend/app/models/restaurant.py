@@ -64,7 +64,6 @@ class Restaurant(Base):
         Computed eagerly by the router via a joined/aggregated query; the
         hybrid_property lets us also use it in filters if needed.
         """
-        from app.models.review import Review
 
         published = [r for r in self.reviews if r.status == "published"]
         if not published:

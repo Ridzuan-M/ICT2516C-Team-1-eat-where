@@ -6,13 +6,13 @@ All endpoints require administrator role. Actions are recorded in the audit log
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_action
 from app.core.database import get_db
 from app.dependencies.auth import admin_required
-from app.models.review import Review, ReviewStatus
+from app.models.review import Review
 from app.models.user import User, UserRole, UserStatus
 from app.schemas.review import ReviewOut
 from app.schemas.user import AdminUserPatch, UserOut

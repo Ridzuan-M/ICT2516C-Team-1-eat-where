@@ -5,9 +5,7 @@ rating bounds validation, admin moderation (remove any), and query by
 restaurant/user.
 """
 
-from decimal import Decimal
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 

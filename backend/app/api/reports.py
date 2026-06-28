@@ -6,7 +6,7 @@ manage reports. Actions are recorded in the audit log (SR-11).
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_action

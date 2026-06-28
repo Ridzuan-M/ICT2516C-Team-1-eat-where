@@ -5,7 +5,6 @@ admin user patching. Authorization is enforced — a reviewer cannot access admi
 endpoints and cannot modify another user's profile.
 """
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -59,7 +58,7 @@ class TestUpdateProfile:
         self, client: TestClient, db: Session
     ) -> None:
         user1 = _create_user(db, "Jack", "jack@example.com", UserRole.REVIEWER)
-        user2 = _create_user(db, "Jill", "jill@example.com", UserRole.REVIEWER)
+        _user2 = _create_user(db, "Jill", "jill@example.com", UserRole.REVIEWER)  # occupies jill@
         db.commit()
 
         response = client.put(

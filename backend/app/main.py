@@ -14,6 +14,7 @@ Adding a feature module:
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api import admin, auth, reports, restaurants, reviews, users
 from app.core.config import settings
 from app.core.csrf import CSRFTokenMiddleware
 
@@ -43,8 +44,6 @@ def health() -> dict[str, str]:
 
 
 # ---- Feature routers ----
-from app.api import admin, auth, reports, restaurants, reviews, users
-
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(restaurants.router)
