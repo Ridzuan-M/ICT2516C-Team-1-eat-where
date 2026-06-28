@@ -1,23 +1,27 @@
 """Eat Where? API — application entry point.
 
-Configures the FastAPI app and a health endpoint. Each feature module registers
-its router below, following the `example` router pattern.
+Configures the FastAPI app, CORS middleware, and a health endpoint. Feature
+routers are registered below following the pattern in docs/DEVELOPMENT.md.
 
-  Adding a feature module (see docs/DEVELOPMENT.md for the full walkthrough):
-    1. Add an ORM model in    app/models/     (template: models/example.py)
-    2. Add Pydantic schemas in app/schemas/    (template: schemas/example.py)
-    3. Add a router in        app/api/         (template: api/example.py)
-    4. Register the router here with app.include_router(...)
-    5. Add tests in           tests/           (template: tests/test_example.py)
+Adding a feature module:
+  1. Add an ORM model in    app/models/     (template: models/user.py)
+  2. Add Pydantic schemas in app/schemas/    (template: schemas/user.py)
+  3. Add a router in         app/api/        (template: api/reviews.py)
+  4. Register the router here with app.include_router(...)
+  5. Add tests in            tests/          (template: tests/test_reviews.py)
 """
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import example
 from app.core.config import settings
+from app.core.csrf import CSRFTokenMiddleware
 
 app = FastAPI(title="Eat Where? API", version="0.1.0")
+
+# CSRF protection — validates X-CSRF-Token header on state-changing requests
+# before they reach route handlers (§9.2 double-submit cookie pattern).
+app.add_middleware(CSRFTokenMiddleware)
 
 # Same-origin CORS policy (SR-09). In production the SPA and API share one
 # origin via Nginx, so this is effectively a no-op; it is wired explicitly so
@@ -39,11 +43,11 @@ def health() -> dict[str, str]:
 
 
 # ---- Feature routers ----
-# `example` is a template router; remove it once real modules are registered.
-app.include_router(example.router)
+from app.api import admin, auth, reports, restaurants, reviews, users
 
-# Register additional routers here, e.g.
-# from app.api import auth, reviews, profile, restaurants, admin
-# app.include_router(auth.router)
-# app.include_router(reviews.router)
-# ...
+app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(restaurants.router)
+app.include_router(reviews.router)
+app.include_router(admin.router)
+app.include_router(reports.router)

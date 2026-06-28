@@ -19,6 +19,7 @@ export const mockApi = {
     }
     if (path === "/restaurants") return restaurants;
     if (path === "/admin/users") return users;
+    if (path === "/admin/reviews") return reviews;
 
     const detail = path.match(/^\/restaurants\/(\d+)$/);
     if (detail) {

@@ -1,8 +1,12 @@
 # Development Guide
 
-This repository provides the application's infrastructure, configuration, and a
-worked example for each layer. Feature modules are built by following the example
-pattern described below.
+This repository provides the application's infrastructure, configuration, and
+worked modules for each layer. For detailed reference on each tier, see:
+
+- [BACKEND.md](BACKEND.md) — API inventory, security controls, data layer, tests
+- [FRONTEND.md](FRONTEND.md) — pages, routing, security requirements, mock API
+- [CICD.md](CICD.md) — pipeline stages, branch strategy, security scans
+- [DEPLOYMENT.md](DEPLOYMENT.md) — AWS VM setup, secrets, CD workflow
 
 ## Run the stack locally
 
@@ -79,32 +83,31 @@ describe the same tables and must remain consistent.
 
 | Path | What goes here | Owner pattern |
 |------|----------------|---------------|
-| `backend/app/core/` | Config & DB plumbing (`config.py`, `database.py`) — shared, rarely changes |
-| `backend/app/models/` | One SQLAlchemy model per table (§9.4) | `user.py`, `restaurant.py`, … |
-| `backend/app/schemas/` | Pydantic request/response schemas | `user.py`, `review.py`, … |
-| `backend/app/api/` | One router per feature | `auth.py`, `reviews.py`, … |
-| `backend/app/dependencies/` | Auth/RBAC dependencies | `get_current_user`, `admin_required` |
-| `backend/tests/` | One test module per feature | `test_auth.py`, … |
-| `db/init.sql` | The shared database schema (§9.4) | — |
-| `nginx/` | Reverse proxy, TLS, rate limiting, headers | — |
-| `frontend/` | React SPA | — |
+| `backend/app/core/` | Config, DB plumbing, security, CSRF, audit helpers |
+| `backend/app/models/` | One SQLAlchemy model per table (§9.4) — `user.py`, `restaurant.py`, `review.py`, `report.py`, `audit_log.py` |
+| `backend/app/schemas/` | Pydantic request/response schemas per module |
+| `backend/app/api/` | One router per feature — `auth.py`, `users.py`, `restaurants.py`, `reviews.py`, `admin.py`, `reports.py` |
+| `backend/app/dependencies/` | Auth/RBAC dependencies — `get_current_user`, `require_role`, `admin_required` |
+| `backend/tests/` | One test module per feature — `test_auth.py`, `test_users.py`, `test_restaurants.py`, `test_reviews.py` |
+| `db/init.sql` | The shared database schema (§9.4) |
+| `nginx/` | Reverse proxy, TLS, rate limiting, headers |
+| `frontend/` | React SPA |
 
 ## How to add a feature module (the pattern)
 
-The `example` slice shows every step end to end. To add, say, **reviews**:
+Pick an existing module closest to what you need and follow its structure. For example, to add a new entity:
 
-1. **Model** — copy `app/models/example.py` → `app/models/review.py`; map the
-   `reviews` table from `db/init.sql`. Register it in `app/models/__init__.py`.
-2. **Schemas** — copy `app/schemas/example.py` → `app/schemas/review.py`
-   (`ReviewCreate`, `ReviewOut`). Validate all input here (SR-04).
-3. **Router** — copy `app/api/example.py` → `app/api/reviews.py`. Inject the DB
-   with `Depends(get_db)`. Protect write routes with the auth/RBAC dependencies
+
+1. **Model** — follow the pattern in `app/models/review.py`; map the new table
+   from `db/init.sql`. Register it in `app/models/__init__.py`.
+2. **Schemas** — follow `app/schemas/review.py` (Create/Update/Out). Validate
+   all input here (SR-04).
+3. **Router** — follow `app/api/reviews.py`. Inject the DB with
+   `Depends(get_db)`. Protect write routes with the auth/RBAC dependencies
    in `app/dependencies/`.
-4. **Register** — add `app.include_router(reviews.router)` in `app/main.py`.
-5. **Tests** — copy `tests/test_example.py` → `tests/test_reviews.py`.
-
-When real modules exist, **delete the `example.*` files** and the example router
-registration.
+4. **Register** — add `app.include_router(module.router)` in `app/main.py`.
+5. **Tests** — follow `tests/test_reviews.py`. Use the `client`, `db`, and
+   `auth_cookies` fixtures from `conftest.py`.
 
 ## Security expectations for every module
 

@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS restaurants (
     restaurant_name VARCHAR(255) NOT NULL,
     cuisine_type    VARCHAR(100),
     location        VARCHAR(255),
+    latitude        DECIMAL(10,7) DEFAULT NULL,
+    longitude       DECIMAL(10,7) DEFAULT NULL,
     description     TEXT,
     status          ENUM('active', 'hidden', 'closed') NOT NULL DEFAULT 'active',
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

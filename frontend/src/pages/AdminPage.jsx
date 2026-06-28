@@ -14,7 +14,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.get("/reviews"), api.get("/admin/users")])
+    Promise.all([api.get("/admin/reviews"), api.get("/admin/users")])
       .then(([rv, us]) => {
         if (active) {
           setReviews(rv);
