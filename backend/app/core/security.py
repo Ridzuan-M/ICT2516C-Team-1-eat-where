@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import bcrypt
 import jwt
-
+from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
 from app.core.config import settings
 
 
@@ -37,9 +37,23 @@ def create_access_token(
 
 def decode_access_token(token: str) -> dict:
     """Decode and validate a JWT, returning its claims (SR-02).
-
-    Verifies the signature and expiry; raises on invalid/expired tokens.
+    Verifies the signature and expiry.  Any ``jwt.PyJWTError`` (expired,
+    malformed, wrong signature, …) is re-raised as ``ValueError`` so that
+    callers can uniformly catch ``(KeyError, ValueError)`` to mean
+    "unusable token" and return 401.
     """
-    return jwt.decode(
+    try:
+        return jwt.decode(
+            token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
+        )
+    except ExpiredSignatureError as exc:
+        # Specifically catch expired tokens for clearer frontend messaging
+        raise ValueError("The access token has expired.") from exc
+    except InvalidTokenError as exc:
+        # Catch all other JWT-related errors (tampered, malformed, etc.)
+        raise ValueError(f"Invalid access token: {str(exc)}") from exc
+    except Exception as exc:
+        # A final fallback for any unexpected system errors
+        raise ValueError(f"An unexpected error occurred during token decoding: {str(exc)}") from exc    return jwt.decode(
         token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
     )
