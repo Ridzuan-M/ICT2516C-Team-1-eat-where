@@ -6,5 +6,6 @@ sqlalchemy==2.0.51
 pymysql==1.2.0
 cryptography==49.0.0
 pydantic-settings==2.14.2
+pydantic[email]==2.12.4
 bcrypt==5.0.0
 pyjwt==2.13.0

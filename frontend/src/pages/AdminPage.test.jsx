@@ -10,7 +10,7 @@ beforeEach(() => {
   api.put.mockReset();
   api.del.mockReset();
   api.get.mockImplementation((path) => {
-    if (path === "/reviews")
+    if (path === "/admin/reviews")
       return Promise.resolve([{ review_id: 1, rating: 5, review_text: "Spam spam", user_id: 9 }]);
     if (path === "/admin/users")
       return Promise.resolve([

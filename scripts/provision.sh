@@ -96,8 +96,12 @@ echo "==> [4/5] Configuring unattended-upgrades..."
 
 apt-get install -y -qq unattended-upgrades
 
-# Production policy: all origins (incl. Docker CE), auto-reboot 03:00 UTC
-tee /etc/apt/apt.conf.d/50unattended-upgrades > /dev/null <<'EOF'
+# AWS EC2 Ubuntu have existing configuration in /etc/apt/apt.conf.d$  ls
+# 01-vendor-ubuntu  10periodic      20apt-esm-hook.conf  20auto-upgrades  20snapd.conf  50command-not-found    70debconf      99update-notifier
+# 01autoremove      15update-stamp  20archive            20packagekit     50appstream   50unattended-upgrades  99needrestart
+# All we need to do is override the default policy with our own in 52unattended-upgrades.
+# Production policy: all origins (incl. Docker CE), auto-reboot 03:00 if kernel/Docker update requires it. Skip reboot if users are logged in. 
+tee /etc/apt/apt.conf.d/52unattended-upgrades > /dev/null <<'EOF'
 // Eat Where? — production unattended-upgrades policy.
 //
 // Applies all security + regular updates (including Docker CE from

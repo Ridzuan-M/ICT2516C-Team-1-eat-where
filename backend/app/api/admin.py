@@ -1,0 +1,95 @@
+"""Admin router — user management & moderation (FR-AM04, SR-06).
+
+All endpoints require administrator role. Actions are recorded in the audit log
+(SR-11). User endpoints return full user data for the admin dashboard.
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.core.audit import log_action
+from app.core.database import get_db
+from app.dependencies.auth import admin_required
+from app.models.review import Review
+from app.models.user import User, UserRole, UserStatus
+from app.schemas.review import ReviewOut
+from app.schemas.user import AdminUserPatch, UserOut
+
+router = APIRouter(
+    prefix="/api/admin", tags=["admin"], dependencies=[Depends(admin_required)]
+)
+
+
+# ---------------------------------------------------------------------------
+# User management
+# ---------------------------------------------------------------------------
+
+
+@router.get("/users", response_model=list[UserOut])
+def list_users(
+    db: Annotated[Session, Depends(get_db)],
+) -> list[User]:
+    """List all users (admin only — FR-AM04)."""
+    return db.query(User).order_by(User.user_id).all()
+
+
+@router.put("/users/{user_id}", response_model=UserOut)
+def patch_user(
+    user_id: int,
+    payload: AdminUserPatch,
+    db: Annotated[Session, Depends(get_db)],
+    admin_user: Annotated[User, Depends(admin_required)],
+) -> User:
+    """Change a user's role or status (admin only — SR-06)."""
+    target = db.get(User, user_id)
+    if not target:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found."
+        )
+
+    if payload.role is not None:
+        old_role = getattr(target.role, "value", target.role)
+        target.role = UserRole(payload.role)
+        log_action(
+            db,
+            user_id=admin_user.user_id,
+            action="user.role_change",
+            target_type="user",
+            target_id=target.user_id,
+        )
+        log_action(
+            db,
+            user_id=admin_user.user_id,
+            action=f"user.role_change.{old_role}_to_{payload.role}",
+            target_type="user",
+            target_id=target.user_id,
+        )
+
+    if payload.status is not None:
+        target.status = UserStatus(payload.status)
+        log_action(
+            db,
+            user_id=admin_user.user_id,
+            action=f"user.{payload.status}",
+            target_type="user",
+            target_id=target.user_id,
+        )
+
+    db.commit()
+    db.refresh(target)
+    return target
+
+
+# ---------------------------------------------------------------------------
+# Review moderation
+# ---------------------------------------------------------------------------
+
+
+@router.get("/reviews", response_model=list[ReviewOut])
+def list_all_reviews(
+    db: Annotated[Session, Depends(get_db)],
+) -> list[Review]:
+    """List all reviews including hidden/flagged (admin moderation queue)."""
+    return db.query(Review).order_by(Review.created_at.desc()).all()
