@@ -12,7 +12,7 @@
 #   Kyaw Thiri Thar (2403865)                    -> @kiwifreenbecky0508
 
 # Default — any change needs at least one listed owner's review
-*                       @nicholaskuekX @jcgthb97
+*                        @jcgthb97
 
 # Infrastructure / containers
 /docker-compose.yml     @GiddyTwoShoes
@@ -32,6 +32,7 @@
 
 # Frontend
 /frontend/              @kiwifreenbecky0508
+/frontend/dist          @nicholaskuekX
 
 # Docs & diagrams
 /docs/                  @jcgthb97
