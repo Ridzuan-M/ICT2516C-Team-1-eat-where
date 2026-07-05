@@ -18,7 +18,7 @@ class TestRegister:
         payload = {
             "name": "Alice",
             "email": "alice@example.com",
-            "password": "securepass123",
+            "password": "Securepass123",
             "role": "reviewer",
         }
         response = client.post("/api/auth/register", json=payload)
@@ -46,7 +46,7 @@ class TestRegister:
         payload = {
             "name": "Bob2",
             "email": "bob@example.com",
-            "password": "securepass123",
+            "password": "Securepass123",
         }
         response = client.post("/api/auth/register", json=payload)
         assert response.status_code == 409
@@ -63,7 +63,7 @@ class TestRegister:
     def test_register_missing_name_returns_422(self, client: TestClient) -> None:
         payload = {
             "email": "dave@example.com",
-            "password": "securepass123",
+            "password": "Securepass123",
         }
         response = client.post("/api/auth/register", json=payload)
         assert response.status_code == 422
@@ -72,7 +72,7 @@ class TestRegister:
         payload = {
             "name": "Eve",
             "email": "not-an-email",
-            "password": "securepass123",
+            "password": "Securepass123",
         }
         response = client.post("/api/auth/register", json=payload)
         assert response.status_code == 422
@@ -86,7 +86,7 @@ class TestLogin:
     ) -> None:
         import bcrypt
 
-        pw_hash = bcrypt.hashpw(b"securepass123", bcrypt.gensalt()).decode()
+        pw_hash = bcrypt.hashpw(b"Securepass123", bcrypt.gensalt()).decode()
         user = User(
             name="Frank",
             email="frank@example.com",
@@ -99,7 +99,7 @@ class TestLogin:
 
         response = client.post(
             "/api/auth/login",
-            json={"email": "frank@example.com", "password": "securepass123"},
+            json={"email": "frank@example.com", "password": "Securepass123"},
         )
         assert response.status_code == 200
         data = response.json()
@@ -111,7 +111,7 @@ class TestLogin:
     ) -> None:
         import bcrypt
 
-        pw_hash = bcrypt.hashpw(b"securepass123", bcrypt.gensalt()).decode()
+        pw_hash = bcrypt.hashpw(b"Securepass123", bcrypt.gensalt()).decode()
         user = User(
             name="Grace",
             email="grace@example.com",

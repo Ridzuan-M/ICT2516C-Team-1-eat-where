@@ -9,6 +9,7 @@ import ReviewsPage from "./pages/ReviewsPage.jsx";
 import RestaurantDetailPage from "./pages/RestaurantDetailPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
+import CreateRestaurantPage from "./pages/CreateRestaurantPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 
 // App shell + client-side routing. AuthProvider makes the current user available
@@ -39,6 +40,14 @@ export default function App() {
                 element={
                   <ProtectedRoute roles={["administrator"]}>
                     <AdminPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/restaurants/new"
+                element={
+                  <ProtectedRoute roles={["merchant", "administrator"]}>
+                    <CreateRestaurantPage />
                   </ProtectedRoute>
                 }
               />

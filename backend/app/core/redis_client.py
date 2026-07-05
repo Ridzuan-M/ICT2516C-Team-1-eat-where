@@ -1,0 +1,83 @@
+"""Redis client and cache helpers for response caching (SR-08).
+
+All public functions degrade gracefully: if Redis is unreachable the
+app continues to serve responses directly from the database.
+"""
+
+import json
+import logging
+from typing import Any
+
+import redis as redis_lib
+
+from app.core.config import settings
+
+logger = logging.getLogger(__name__)
+
+# Sentinel so we don't retry a failed connection on every request.
+_UNAVAILABLE = object()
+_client: redis_lib.Redis | object | None = None
+
+
+def _get_client() -> redis_lib.Redis | None:
+    global _client
+    if _client is _UNAVAILABLE:
+        return None
+    if _client is None:
+        try:
+            c = redis_lib.Redis(
+                host=settings.REDIS_HOST,
+                port=settings.REDIS_PORT,
+                password=settings.REDIS_PASSWORD or None,
+                decode_responses=True,
+                socket_connect_timeout=2,
+                socket_timeout=2,
+            )
+            c.ping()
+            _client = c
+            logger.info("Redis connected (%s:%s)", settings.REDIS_HOST, settings.REDIS_PORT)
+        except Exception as exc:
+            logger.warning("Redis unavailable — response caching disabled: %s", exc)
+            _client = _UNAVAILABLE
+            return None
+    return _client  # type: ignore[return-value]
+
+
+def cache_get(key: str) -> Any | None:
+    """Return a deserialized cached value, or None on miss or error."""
+    client = _get_client()
+    if client is None:
+        return None
+    try:
+        raw = client.get(key)
+        return json.loads(raw) if raw is not None else None
+    except Exception:
+        return None
+
+
+def cache_set(key: str, value: Any, ttl: int = 60) -> None:
+    """Serialize and store value under key with a TTL in seconds."""
+    client = _get_client()
+    if client is None:
+        return
+    try:
+        client.setex(key, ttl, json.dumps(value, default=str))
+    except Exception:
+        pass
+
+
+def cache_delete_pattern(pattern: str) -> None:
+    """Delete all keys matching a glob pattern using SCAN (safe for production)."""
+    client = _get_client()
+    if client is None:
+        return
+    try:
+        cursor = 0
+        while True:
+            cursor, keys = client.scan(cursor, match=pattern, count=100)
+            if keys:
+                client.delete(*keys)
+            if cursor == 0:
+                break
+    except Exception:
+        pass

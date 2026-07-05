@@ -33,6 +33,11 @@ export default function NavBar() {
           Profile
         </NavLink>
       )}
+      {(user?.role === "merchant" || user?.role === "administrator") && (
+        <NavLink to="/restaurants/new" className={linkClass}>
+          Add Restaurant
+        </NavLink>
+      )}
       {user?.role === "administrator" && (
         <NavLink to="/admin" className={linkClass}>
           Admin

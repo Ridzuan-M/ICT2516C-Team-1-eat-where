@@ -24,9 +24,22 @@ class UserCreate(BaseModel):
     @field_validator("password")
     @classmethod
     def password_not_weak(cls, v: str) -> str:
-        # Reject common weak patterns — server-side backstop for SR-04.
-        if v.lower() in {"password", "12345678", "password1", "qwerty123"}:
-            raise ValueError("Password is too common")
+        # Common password blocklist (SR-01).
+        _BLOCKLIST = {
+            "password", "password1", "password123",
+            "12345678", "123456789", "1234567890",
+            "qwerty123", "qwerty123!", "letmein1",
+            "welcome1", "admin1234", "iloveyou1",
+        }
+        if v.lower() in _BLOCKLIST:
+            raise ValueError("Password is too common.")
+        # Complexity requirements: uppercase + lowercase + digit (SR-01).
+        if not any(c.isupper() for c in v):
+            raise ValueError("Password must contain at least one uppercase letter.")
+        if not any(c.islower() for c in v):
+            raise ValueError("Password must contain at least one lowercase letter.")
+        if not any(c.isdigit() for c in v):
+            raise ValueError("Password must contain at least one digit.")
         return v
 
 

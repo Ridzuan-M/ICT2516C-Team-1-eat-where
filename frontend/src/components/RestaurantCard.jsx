@@ -9,12 +9,10 @@ export default function RestaurantCard({ restaurant }) {
     restaurant;
 
   return (
-    <article className={styles.card}>
+    <Link to={`/restaurants/${restaurant_id}`} className={styles.card}>
       <div className={styles.head}>
         <div>
-          <h3 className={styles.name}>
-            <Link to={`/restaurants/${restaurant_id}`}>{restaurant_name}</Link>
-          </h3>
+          <h3 className={styles.name}>{restaurant_name}</h3>
           <p className={styles.meta}>
             {cuisine_type} · {location}
           </p>
@@ -25,6 +23,6 @@ export default function RestaurantCard({ restaurant }) {
         </div>
       </div>
       <p className={styles.desc}>{description}</p>
-    </article>
+    </Link>
   );
 }
