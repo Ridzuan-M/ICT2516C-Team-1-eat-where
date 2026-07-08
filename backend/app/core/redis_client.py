@@ -64,7 +64,7 @@ def cache_set(key: str, value: Any, ttl: int = 60) -> None:
         return
     try:
         client.setex(key, ttl, json.dumps(value, default=str))
-    except Exception:
+    except Exception:  # nosec B110 — graceful degradation if Redis is unavailable
         pass
 
 
@@ -81,5 +81,5 @@ def cache_delete_pattern(pattern: str) -> None:
                 client.delete(*keys)
             if cursor == 0:
                 break
-    except Exception:
+    except Exception:  # nosec B110 — graceful degradation if Redis is unavailable
         pass
