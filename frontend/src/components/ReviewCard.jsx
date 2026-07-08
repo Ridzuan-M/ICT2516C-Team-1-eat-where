@@ -7,7 +7,10 @@ import styles from "./ReviewCard.module.css";
 export default function ReviewCard({ review, canManage, onEdit, onDelete }) {
   return (
     <article className={styles.card}>
-      <RatingStars value={review.rating} />
+      <div className={styles.ratingRow}>
+        <RatingStars value={review.rating} />
+        <span className={styles.ratingScore}>{review.rating}/5</span>
+      </div>
       <p className={styles.text}>{review.review_text}</p>
       {canManage && (
         <div className={styles.actions}>
