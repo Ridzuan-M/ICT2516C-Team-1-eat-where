@@ -49,6 +49,12 @@ def patch_user(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found."
         )
 
+    if target.user_id == admin_user.user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrators cannot modify their own account.",
+        )
+
     if payload.role is not None:
         old_role = getattr(target.role, "value", target.role)
         target.role = UserRole(payload.role)
