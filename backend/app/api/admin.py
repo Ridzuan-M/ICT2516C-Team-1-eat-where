@@ -108,7 +108,11 @@ def list_all_reviews(
         data = {c.name: getattr(r, c.name) for c in Review.__table__.columns}
         data["reviewer_name"] = reviewer.name if reviewer else f"User #{r.user_id}"
         restaurant = db.get(Restaurant, r.restaurant_id)
-        data["restaurant_name"] = restaurant.restaurant_name if restaurant else f"Restaurant #{r.restaurant_id}"
+        data["restaurant_name"] = (
+            restaurant.restaurant_name
+            if restaurant
+            else f"Restaurant #{r.restaurant_id}"
+        )
         result.append(data)
     return result
 
