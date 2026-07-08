@@ -41,5 +41,7 @@ class ReviewOut(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
+    reviewer_name: str | None = None
+    restaurant_name: str | None = None
 
     model_config = {"from_attributes": True}

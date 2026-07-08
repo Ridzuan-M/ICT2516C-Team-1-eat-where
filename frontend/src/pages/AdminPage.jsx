@@ -61,6 +61,8 @@ export default function AdminPage() {
         <table className={styles.table}>
           <thead>
             <tr>
+              <th className={styles.cell}>Reviewer</th>
+              <th className={styles.cell}>Restaurant</th>
               <th className={styles.cell}>Rating</th>
               <th className={styles.cell}>Text</th>
               <th className={styles.cell} />
@@ -69,6 +71,8 @@ export default function AdminPage() {
           <tbody>
             {reviews.map((r) => (
               <tr key={r.review_id}>
+                <td className={styles.cell}>{r.reviewer_name ?? "—"}</td>
+                <td className={styles.cell}>{r.restaurant_name ?? "—"}</td>
                 <td className={styles.cell}>{r.rating}</td>
                 <td className={styles.cell}>{r.review_text}</td>
                 <td className={styles.cell}>
