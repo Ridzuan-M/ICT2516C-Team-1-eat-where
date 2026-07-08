@@ -13,10 +13,10 @@ class AuditLogOut(BaseModel):
     """Read-only audit log entry for admin review."""
 
     audit_id: int
-    user_id: int | None = None  # nullable if user was deleted
+    performed_by: str | None = None  # resolved user name (or "System" if null)
     action: str
     target_type: str | None = None
-    target_id: int | None = None
+    affected: str | None = None  # resolved target label
     timestamp: datetime
 
-    model_config = {"from_attributes": True}
+    model_config = {"from_attributes": False}

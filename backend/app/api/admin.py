@@ -12,8 +12,11 @@ from sqlalchemy.orm import Session
 from app.core.audit import log_action
 from app.core.database import get_db
 from app.dependencies.auth import admin_required
+from app.models.audit_log import AuditLog
+from app.models.restaurant import Restaurant
 from app.models.review import Review
 from app.models.user import User, UserRole, UserStatus
+from app.schemas.audit_log import AuditLogOut
 from app.schemas.review import ReviewOut
 from app.schemas.user import AdminUserPatch, UserOut
 
@@ -99,3 +102,54 @@ def list_all_reviews(
 ) -> list[Review]:
     """List all reviews including hidden/flagged (admin moderation queue)."""
     return db.query(Review).order_by(Review.created_at.desc()).all()
+
+
+# ---------------------------------------------------------------------------
+# Audit log
+# ---------------------------------------------------------------------------
+
+
+def _resolve_target(
+    db: Session, target_type: str | None, target_id: int | None
+) -> str | None:
+    """Return a human-readable label for the audit log target."""
+    if target_type is None or target_id is None:
+        return None
+    if target_type == "user":
+        u = db.get(User, target_id)
+        return u.name if u else f"User #{target_id}"
+    if target_type == "restaurant":
+        r = db.get(Restaurant, target_id)
+        return r.restaurant_name if r else f"Restaurant #{target_id}"
+    if target_type == "review":
+        return f"Review #{target_id}"
+    if target_type == "report":
+        return f"Report #{target_id}"
+    return f"{target_type} #{target_id}"
+
+
+@router.get("/audit-log", response_model=list[AuditLogOut])
+def list_audit_log(
+    db: Annotated[Session, Depends(get_db)],
+    limit: int | None = 10,
+) -> list[dict]:
+    """Return audit log entries (admin only — SR-11). limit=None returns all."""
+    q = db.query(AuditLog).order_by(AuditLog.timestamp.desc())
+    if limit is not None:
+        q = q.limit(limit)
+    entries = q.all()
+
+    result = []
+    for e in entries:
+        performer = db.get(User, e.user_id) if e.user_id else None
+        result.append(
+            {
+                "audit_id": e.audit_id,
+                "performed_by": performer.name if performer else "System",
+                "action": e.action,
+                "target_type": e.target_type,
+                "affected": _resolve_target(db, e.target_type, e.target_id),
+                "timestamp": e.timestamp,
+            }
+        )
+    return result

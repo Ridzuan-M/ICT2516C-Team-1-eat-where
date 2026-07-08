@@ -26,10 +26,18 @@ class UserCreate(BaseModel):
     def password_not_weak(cls, v: str) -> str:
         # Common password blocklist (SR-01).
         _BLOCKLIST = {
-            "password", "password1", "password123",
-            "12345678", "123456789", "1234567890",
-            "qwerty123", "qwerty123!", "letmein1",
-            "welcome1", "admin1234", "iloveyou1",
+            "password",
+            "password1",
+            "password123",
+            "12345678",
+            "123456789",
+            "1234567890",
+            "qwerty123",
+            "qwerty123!",
+            "letmein1",
+            "welcome1",
+            "admin1234",
+            "iloveyou1",
         }
         if v.lower() in _BLOCKLIST:
             raise ValueError("Password is too common.")

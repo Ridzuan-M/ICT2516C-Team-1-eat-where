@@ -22,11 +22,13 @@ from app.schemas.restaurant import RestaurantCreate, RestaurantOut, RestaurantUp
 
 router = APIRouter(prefix="/api/restaurants", tags=["restaurants"])
 
-_LIST_TTL = 60    # seconds — list queries refresh quickly
+_LIST_TTL = 60  # seconds — list queries refresh quickly
 _DETAIL_TTL = 300  # seconds — individual records change less often
 
 
-def _list_cache_key(q: str | None, cuisine_type: str | None, location: str | None) -> str:
+def _list_cache_key(
+    q: str | None, cuisine_type: str | None, location: str | None
+) -> str:
     return f"restaurants:list:q={q}:cuisine={cuisine_type}:loc={location}"
 
 

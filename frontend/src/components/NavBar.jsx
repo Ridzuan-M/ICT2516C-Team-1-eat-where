@@ -43,6 +43,11 @@ export default function NavBar() {
           Admin
         </NavLink>
       )}
+      {user?.role === "administrator" && (
+        <NavLink to="/audit-log" className={linkClass}>
+          Audit Log
+        </NavLink>
+      )}
 
       <span className={styles.spacer} />
 

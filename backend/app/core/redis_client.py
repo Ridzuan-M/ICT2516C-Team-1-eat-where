@@ -35,7 +35,9 @@ def _get_client() -> redis_lib.Redis | None:
             )
             c.ping()
             _client = c
-            logger.info("Redis connected (%s:%s)", settings.REDIS_HOST, settings.REDIS_PORT)
+            logger.info(
+                "Redis connected (%s:%s)", settings.REDIS_HOST, settings.REDIS_PORT
+            )
         except Exception as exc:
             logger.warning("Redis unavailable — response caching disabled: %s", exc)
             _client = _UNAVAILABLE
