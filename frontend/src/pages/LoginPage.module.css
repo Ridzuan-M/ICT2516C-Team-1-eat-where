@@ -46,3 +46,15 @@
   padding: 0;
   font: inherit;
 }
+.strengthMeter {
+  margin-bottom: var(--space-3);
+}
+.strengthBar {
+  height: 4px;
+  border-radius: 2px;
+  transition: width 0.3s, background 0.3s;
+  margin-bottom: 4px;
+}
+.strengthLabel {
+  font-size: 12px;
+}

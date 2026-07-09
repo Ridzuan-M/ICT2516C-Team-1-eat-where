@@ -18,15 +18,15 @@ class UserCreate(BaseModel):
 
     name: str = Field(min_length=1, max_length=255)
     email: EmailStr = Field(max_length=255)
-    password: str = Field(min_length=8, max_length=128)
+    password: str = Field(min_length=16, max_length=128)
     role: str = Field(default="reviewer", pattern=r"^(reviewer|merchant)$")
 
     @field_validator("password")
     @classmethod
     def password_not_weak(cls, v: str) -> str:
-        # Reject common weak patterns — server-side backstop for SR-04.
-        if v.lower() in {"password", "12345678", "password1", "qwerty123"}:
-            raise ValueError("Password is too common")
+        from app.core.security import BLOCKLIST
+        if v.lower() in BLOCKLIST:
+            raise ValueError("Password is too common.")
         return v
 
 

@@ -5,26 +5,24 @@ import RatingStars from "./RatingStars.jsx";
 import styles from "./RestaurantCard.module.css";
 
 export default function RestaurantCard({ restaurant }) {
-  const { restaurant_id, restaurant_name, cuisine_type, location, rating, description } =
+  const { restaurant_id, restaurant_name, cuisine_type, location, avg_rating, description } =
     restaurant;
 
   return (
-    <article className={styles.card}>
+    <Link to={`/restaurants/${restaurant_id}`} className={styles.card}>
       <div className={styles.head}>
         <div>
-          <h3 className={styles.name}>
-            <Link to={`/restaurants/${restaurant_id}`}>{restaurant_name}</Link>
-          </h3>
+          <h3 className={styles.name}>{restaurant_name}</h3>
           <p className={styles.meta}>
             {cuisine_type} · {location}
           </p>
         </div>
         <div className={styles.ratingWrap}>
-          <RatingStars value={Math.round(rating)} />
-          <p className={styles.score}>{rating}</p>
+          <RatingStars value={Math.round(avg_rating)} />
+          <p className={styles.score}>{avg_rating != null ? `${avg_rating}/5` : "—"}</p>
         </div>
       </div>
       <p className={styles.desc}>{description}</p>
-    </article>
+    </Link>
   );
 }
