@@ -200,6 +200,23 @@ class TestSearchFilter:
         assert len(data) == 1
         assert data[0]["restaurant_name"] == "Golden Wok"
 
+    def test_overlong_search_term_returns_422(self, client: TestClient) -> None:
+        # SR-04: bound query length to prevent expensive unbounded scans.
+        response = client.get("/api/restaurants?q=" + "a" * 101)
+        assert response.status_code == 422
+
+    def test_like_wildcard_is_treated_literally(
+        self, client: TestClient, db: Session
+    ) -> None:
+        # SR-04: "%" must match a literal percent, not act as a wildcard.
+        merchant = _create_user(db, "M11", "m11@example.com", UserRole.MERCHANT)
+        _create_restaurant(db, "Golden Wok", "Chinese", merchant.user_id)
+        db.commit()
+
+        response = client.get("/api/restaurants?q=%25")  # URL-encoded '%'
+        assert response.status_code == 200
+        assert response.json() == []  # no name literally contains '%'
+
 
 # ---------- Helpers ----------
 
