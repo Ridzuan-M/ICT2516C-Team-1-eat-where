@@ -70,7 +70,7 @@ export default function LoginPage() {
       setServerError(
         mode === "login"
           ? "Invalid email or password."
-          : "Could not create your account. Password must not be common and be at least 16 characters.",
+          : "Could not create your account. Password must not be common and be at least 8 characters.",
       );
     } finally {
       setSubmitting(false);
