@@ -9,6 +9,20 @@ import FormField from "../components/FormField.jsx";
 import * as validate from "../lib/validation.js";
 import styles from "./LoginPage.module.css";
 
+function entropyStrength(pwd) {
+  if (!pwd) return null;
+  const charset =
+    (/[a-z]/.test(pwd) ? 26 : 0) +
+    (/[A-Z]/.test(pwd) ? 26 : 0) +
+    (/[0-9]/.test(pwd) ? 10 : 0) +
+    (/[^a-zA-Z0-9]/.test(pwd) ? 32 : 0);
+  const bits = pwd.length * Math.log2(charset || 1);
+  if (bits < 40) return { label: "Weak", color: "#e53e3e", width: "25%" };
+  if (bits < 60) return { label: "Fair", color: "#dd6b20", width: "50%" };
+  if (bits < 80) return { label: "Strong", color: "#38a169", width: "75%" };
+  return { label: "Very strong", color: "#38a169", width: "100%" };
+}
+
 export default function LoginPage() {
   const { login, register } = useAuth();
   const navigate = useNavigate();
@@ -53,7 +67,11 @@ export default function LoginPage() {
       }
       navigate("/profile");
     } catch {
-      setServerError("Invalid email or password.");
+      setServerError(
+        mode === "login"
+          ? "Invalid email or password."
+          : "Could not create your account. Password must not be common and be at least 16 characters.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -76,6 +94,16 @@ export default function LoginPage() {
         )}
         <FormField label="Email" id="email" type="email" value={form.email} onChange={update("email")} error={errors.email} />
         <FormField label="Password" id="password" type="password" value={form.password} onChange={update("password")} error={errors.password} />
+
+        {mode === "register" && (() => {
+          const s = entropyStrength(form.password);
+          return s ? (
+            <div className={styles.strengthMeter}>
+              <div className={styles.strengthBar} style={{ width: s.width, background: s.color }} />
+              <span className={styles.strengthLabel} style={{ color: s.color }}>{s.label}</span>
+            </div>
+          ) : null;
+        })()}
 
         {mode === "register" && (
           <div className={styles.field}>
