@@ -56,7 +56,7 @@ are UX only — the server is always the real enforcement point.**
 | XSS-safe rendering | SR-09 | JSX auto-escapes; **ban `dangerouslySetInnerHTML`** (lint rule). |
 | Client-side validation | SR-04 | Validate forms before submit (email, password rules, rating 1–5, lengths) — UX only; server re-validates. |
 | No secrets in bundle | SR-10 | Config via Vite `import.meta.env`; nothing secret committed. Maps uses keyless OSM. |
-| CSRF | §9.2 | Send CSRF token header on POST/PUT/DELETE; rely on `SameSite` cookie. |
+| CSRF | §9.2 | Double-submit cookie pattern: frontend reads `csrftoken` cookie and echoes it as `X-CSRF-Token` header on state-changing requests; backend middleware validates the match. |
 | Role-based UI | SR-05/06 | Hide/disable actions by role (from `/api/profile`) — **not** a security boundary. |
 | Route guards | SR-07 | Redirect unauthenticated users off protected routes. |
 | No sensitive data in URL | SR-09 | Identify the user via session, never an id in the URL. |
@@ -71,13 +71,13 @@ Routes and which exist (full mapping in USER_JOURNEYS.md §4):
 
 | Page | Route | Who | FR | Status |
 |------|-------|-----|----|--------|
-| Home | `/` | Guest+ | — | stub |
-| Login / Register | `/login` | Guest | FR-AM01, FR-AM05 | stub |
-| Reviews (browse/search) | `/reviews` | Guest+ | FR-RV02 | stub |
-| Restaurant detail | `/restaurants/:id` | Guest+ | FR-RV01, FR-RV03 | stub |
-| Profile | `/profile` | Reviewer/Merchant | FR-AM02/03/04 | stub |
-| Admin / Moderation | `/admin` | Administrator | FR-AM04, FR-RV01 | stub |
-| Not Found | `*` | — | — | done |
+| Home | `/` | Guest+ | — | ✅ |
+| Login / Register | `/login` | Guest | FR-AM01, FR-AM05 | ✅ |
+| Reviews (browse/search) | `/reviews` | Guest+ | FR-RV02 | ✅ |
+| Restaurant detail | `/restaurants/:id` | Guest+ | FR-RV01, FR-RV03 | ✅ |
+| Profile | `/profile` | Reviewer/Merchant | FR-AM02/03/04 | ✅ |
+| Admin / Moderation | `/admin` | Administrator | FR-AM04, FR-RV01 | ✅ |
+| Not Found | `*` | — | — | ✅ |
 
 > Detail pages (`/restaurants/:id`) aren't in the nav — they're reached by
 > clicking a restaurant in the Reviews list (`<Link to={`/restaurants/${id}`}>`).

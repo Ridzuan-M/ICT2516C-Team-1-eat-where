@@ -2,9 +2,10 @@
 // and write/edit/delete for the logged-in user's own review. Ownership shown in
 // the UI is convenience only — the server enforces it (SR-05).
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth/AuthContext.jsx";
+import RatingStars from "../components/RatingStars.jsx";
 import MapView from "../components/MapView.jsx";
 import ReviewCard from "../components/ReviewCard.jsx";
 import ReviewForm from "../components/ReviewForm.jsx";
@@ -68,8 +69,14 @@ export default function RestaurantDetailPage() {
     <section>
       <h2 className={styles.heading}>{restaurant.restaurant_name}</h2>
       <p className={styles.meta}>
-        {restaurant.cuisine_type} · {restaurant.location} · ★ {restaurant.rating}
+        {restaurant.cuisine_type} · {restaurant.location}
       </p>
+      <div className={styles.ratingRow}>
+        <RatingStars value={Math.round(restaurant.avg_rating)} />
+        <span className={styles.ratingScore}>
+          {restaurant.avg_rating != null ? `${restaurant.avg_rating}/5` : "No ratings yet"}
+        </span>
+      </div>
       <p className={styles.desc}>{restaurant.description}</p>
 
       <MapView lat={restaurant.lat} lng={restaurant.lng} name={restaurant.restaurant_name} />
@@ -96,7 +103,7 @@ export default function RestaurantDetailPage() {
           <ReviewForm onSubmit={createReview} />
         </>
       ) : (
-        <p className={styles.note}>Log in to write a review.</p>
+        <p className={styles.note}><Link to="/login">Log in</Link> to write a review.</p>
       )}
     </section>
   );

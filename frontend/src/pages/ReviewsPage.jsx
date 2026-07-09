@@ -42,7 +42,7 @@ export default function ReviewsPage() {
         (!q || r.restaurant_name.toLowerCase().includes(q)) &&
         (!filters.cuisine || r.cuisine_type === filters.cuisine) &&
         (!loc || (r.location || "").toLowerCase().includes(loc)) &&
-        (!min || (r.rating || 0) >= min),
+        (!min || (r.avg_rating || 0) >= min),
     );
   }, [all, query, filters]);
 

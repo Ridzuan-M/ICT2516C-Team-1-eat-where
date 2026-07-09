@@ -9,7 +9,7 @@ WORKDIR /build
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
-RUN npm run build          # outputs /build/dist
+RUN VITE_USE_MOCKS=false npm run build   # disable mock API (SR-09)
 
 # ---- Stage 2: serve via nginx ----
 FROM nginxinc/nginx-unprivileged:1.27-alpine

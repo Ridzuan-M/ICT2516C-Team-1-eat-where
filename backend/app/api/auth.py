@@ -1,0 +1,157 @@
+"""Auth router — login, register, logout (FR-AM01, FR-AM05).
+
+Passwords are bcrypt-hashed before storage (SR-01).
+JWT is set as an HttpOnly, SameSite=Strict cookie (SR-02).
+Rate limiting is enforced by Nginx (SR-03).
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy.orm import Session
+
+from app.core.audit import log_action
+from app.core.database import get_db
+from app.core.security import create_access_token, hash_password, verify_password
+from app.dependencies.auth import JWT_COOKIE, get_current_user
+from app.models.user import User, UserRole, UserStatus
+from app.schemas.user import UserCreate, UserLogin, UserOut
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+
+@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+def register(
+    payload: UserCreate,
+    response: Response,
+    db: Annotated[Session, Depends(get_db)],
+) -> User:
+    """Register a new account (FR-AM01).
+
+    Passwords are hashed with bcrypt before storage (SR-01).
+    On success, a JWT session cookie is set so the user is logged in immediately.
+    """
+    # Reject duplicate emails (SR-04: validate uniqueness).
+    existing = db.query(User).filter(User.email == payload.email).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        )
+
+    user = User(
+        name=payload.name,
+        email=payload.email,
+        password=hash_password(payload.password),
+        role=UserRole(payload.role),
+        status=UserStatus.ACTIVE,
+    )
+    db.add(user)
+    db.flush()  # get user.user_id
+
+    log_action(
+        db,
+        user_id=user.user_id,
+        action="user.register",
+        target_type="user",
+        target_id=user.user_id,
+    )
+
+    # Issue JWT session cookie (SR-02).
+    token = create_access_token(subject=str(user.user_id), role=_role_str(user))
+    _set_auth_cookie(response, token)
+
+    db.commit()
+    return user
+
+
+@router.post("/login", response_model=UserOut)
+def login(
+    payload: UserLogin,
+    response: Response,
+    db: Annotated[Session, Depends(get_db)],
+) -> User:
+    """Authenticate with email + password (FR-AM05).
+
+    Generic error message prevents account enumeration (SR-03, SR-09).
+    On success, sets the JWT session cookie.
+    """
+    user = db.query(User).filter(User.email == payload.email).first()
+
+    if not user or not verify_password(payload.password, user.password):
+        # Log failed attempt (no user_id — we don't know who).
+        log_action(db, user_id=None, action="user.login.failed", target_type="user")
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password.",
+        )
+
+    if user.status == UserStatus.DEACTIVATED:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Account has been deactivated.",
+        )
+
+    log_action(
+        db,
+        user_id=user.user_id,
+        action="user.login",
+        target_type="user",
+        target_id=user.user_id,
+    )
+
+    token = create_access_token(subject=str(user.user_id), role=_role_str(user))
+    _set_auth_cookie(response, token)
+
+    db.commit()
+    return user
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    response: Response,
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> None:
+    """Clear the session cookie — logout (SR-02)."""
+    log_action(
+        db,
+        user_id=user.user_id,
+        action="user.logout",
+        target_type="user",
+        target_id=user.user_id,
+    )
+    db.commit()
+
+    response.delete_cookie(
+        key=JWT_COOKIE,
+        path="/",
+        secure=True,
+        httponly=True,
+        samesite="strict",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+def _set_auth_cookie(response: Response, token: str) -> None:
+    """Set the JWT as an HttpOnly, SameSite=Strict cookie (SR-02, SR-09)."""
+    response.set_cookie(
+        key=JWT_COOKIE,
+        value=token,
+        max_age=1800,  # 30 min — matches ACCESS_TOKEN_EXPIRE_MINUTES
+        path="/",
+        secure=True,
+        httponly=True,  # inaccessible to JavaScript (SR-09)
+        samesite="strict",  # CSRF mitigation (§9.2)
+    )
+
+
+def _role_str(user: User) -> str:
+    """Return the user's role as a plain string (portable across DB backends)."""
+    role = user.role
+    return role.value if hasattr(role, "value") else str(role)
