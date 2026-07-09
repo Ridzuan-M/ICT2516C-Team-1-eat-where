@@ -53,11 +53,7 @@ export default function LoginPage() {
       }
       navigate("/profile");
     } catch {
-      setServerError(
-        mode === "login"
-          ? "Invalid email or password."
-          : "Could not create your account. Try a different email.",
-      );
+      setServerError("Invalid email or password.");
     } finally {
       setSubmitting(false);
     }
