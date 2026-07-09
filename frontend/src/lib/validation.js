@@ -6,8 +6,9 @@ export function required(value, label = "This field") {
 }
 
 export function email(value) {
+  const normalized = String(value || "").replace(/[\u200B-\u200D\u2060\uFEFF]/g, "");
   const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return re.test(String(value || "")) ? null : "Enter a valid email address.";
+  return re.test(normalized) ? null : "Enter a valid email address.";
 }
 
 export function password(value) {

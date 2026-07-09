@@ -27,3 +27,10 @@ This is a minor frontend UX/security hardening patch.
 - **Change:** Updated the password strength meter so the "Very strong" state is shown for passwords that are at least 16 characters long.
 - **Why:** Aligns the visual strength indicator with the new password-length requirement and makes the feedback more intuitive.
 - **Behavior:** Passwords of 16+ characters now display as "Very strong"; shorter passwords remain in the "Strong" range unless they fall below the entropy threshold.
+
+### — Email sanitization for login and registration
+
+- **Area:** `frontend/src/pages/LoginPage.jsx`, `frontend/src/lib/validation.js`
+- **Change:** Strip invisible Unicode formatting characters such as Word Joiner and Zero Width Space from email input before client-side validation and before sending it to the backend.
+- **Why:** Prevents valid email addresses copied from external sources from being rejected by validation or authentication flows because of hidden characters.
+- **Behavior:** Login and registration now use sanitized email values consistently, improving compatibility with pasted addresses.

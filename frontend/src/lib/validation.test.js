@@ -3,6 +3,8 @@ import { email, password, rating, required } from "./validation";
 test("email validator", () => {
   expect(email("a@b.com")).toBeNull();
   expect(email("nope")).toMatch(/valid email/);
+  expect(email("user\u200b@example.com")).toBeNull();
+  expect(email("user\u2060@example.com")).toBeNull();
 });
 
 test("password validator", () => {

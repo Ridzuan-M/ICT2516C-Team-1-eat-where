@@ -69,14 +69,16 @@ export default function LoginPage() {
     e.preventDefault();
     setServerError("");
     if (!validateForm()) return;
+
+    const sanitizedEmail = String(form.email || "").replace(/[\u200B-\u200D\u2060\uFEFF]/g, "");
     setSubmitting(true);
     try {
       if (mode === "login") {
-        await login(form.email, form.password);
+        await login(sanitizedEmail, form.password);
       } else {
         await register({
           name: form.name,
-          email: form.email,
+          email: sanitizedEmail,
           password: form.password,
           role: form.role,
         });
