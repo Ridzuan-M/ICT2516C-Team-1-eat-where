@@ -8,10 +8,10 @@ Rate limiting is enforced by Nginx (SR-03).
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
-from app.core.audit import log_action
+from app.core.audit import log_action, request_meta
 from app.core.database import get_db
 from app.core.redis_client import clear_rate, get_rate, incr_rate, revoke_jti
 from app.core.security import (
@@ -35,6 +35,7 @@ LOGIN_FAILURE_WINDOW = 900  # 15 minutes
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def register(
     payload: UserCreate,
+    request: Request,
     response: Response,
     db: Annotated[Session, Depends(get_db)],
 ) -> User:
@@ -67,6 +68,7 @@ def register(
         action="user.register",
         target_type="user",
         target_id=user.user_id,
+        **request_meta(request),
     )
 
     # Issue JWT session cookie (SR-02).
@@ -80,6 +82,7 @@ def register(
 @router.post("/login", response_model=UserOut)
 def login(
     payload: UserLogin,
+    request: Request,
     response: Response,
     db: Annotated[Session, Depends(get_db)],
 ) -> User:
@@ -104,7 +107,13 @@ def login(
     if not user or not verify_password(payload.password, user.password):
         incr_rate(fail_key, LOGIN_FAILURE_WINDOW)
         # Log failed attempt (no user_id — we don't know who).
-        log_action(db, user_id=None, action="user.login.failed", target_type="user")
+        log_action(
+            db,
+            user_id=None,
+            action="user.login.failed",
+            target_type="user",
+            **request_meta(request),
+        )
         db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -123,6 +132,7 @@ def login(
         action="user.login",
         target_type="user",
         target_id=user.user_id,
+        **request_meta(request),
     )
 
     clear_rate(fail_key)  # reset throttle on successful auth
@@ -136,6 +146,7 @@ def login(
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(
+    request: Request,
     response: Response,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
@@ -161,6 +172,7 @@ def logout(
         action="user.logout",
         target_type="user",
         target_id=user.user_id,
+        **request_meta(request),
     )
     db.commit()
 

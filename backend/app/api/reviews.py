@@ -8,11 +8,11 @@ any write so clients always see fresh data.
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from app.core.audit import log_action
+from app.core.audit import log_action, request_meta
 from app.core.database import get_db
 from app.core.redis_client import cache_delete_pattern, cache_get, cache_set
 from app.dependencies.auth import get_current_user
@@ -108,6 +108,7 @@ def create_review(
 def update_review(
     review_id: int,
     payload: ReviewUpdate,
+    request: Request,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> Review:
@@ -128,6 +129,15 @@ def update_review(
         review.rating = payload.rating
     if payload.review_text is not None:
         review.review_text = payload.review_text
+
+    log_action(
+        db,
+        user_id=user.user_id,
+        action="review.update",
+        target_type="review",
+        target_id=review.review_id,
+        **request_meta(request),
+    )
 
     db.commit()
     db.refresh(review)
