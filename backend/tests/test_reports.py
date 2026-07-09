@@ -152,6 +152,115 @@ class TestListReports:
         assert response.status_code == 401
 
 
+# ---------- Resolve ----------
+
+
+class TestResolveReport:
+    """Admins can resolve a report — mark it reviewed or dismissed."""
+
+    def test_admin_resolves_report_reviewed_returns_200(
+        self, client: TestClient, db: Session
+    ) -> None:
+        admin = _create_user(db, "Admin", "admin@example.com", UserRole.ADMINISTRATOR)
+        reporter = _create_user(db, "Reporter", "rep@example.com", UserRole.REVIEWER)
+        report = _create_report(db, reporter.user_id, "review", 42, "Spam")
+        db.commit()
+
+        response = client.put(
+            f"/api/reports/{report.report_id}",
+            json={"status": "reviewed"},
+            cookies=auth_cookies(admin),
+        )
+        assert response.status_code == 200
+        assert response.json()["status"] == "reviewed"
+
+    def test_admin_resolves_report_dismissed_returns_200(
+        self, client: TestClient, db: Session
+    ) -> None:
+        admin = _create_user(db, "Admin", "admin@example.com", UserRole.ADMINISTRATOR)
+        reporter = _create_user(db, "Reporter", "rep@example.com", UserRole.REVIEWER)
+        report = _create_report(db, reporter.user_id, "review", 42, "Spam")
+        db.commit()
+
+        response = client.put(
+            f"/api/reports/{report.report_id}",
+            json={"status": "dismissed"},
+            cookies=auth_cookies(admin),
+        )
+        assert response.status_code == 200
+        assert response.json()["status"] == "dismissed"
+
+    def test_resolve_report_writes_audit_log(
+        self, client: TestClient, db: Session
+    ) -> None:
+        admin = _create_user(db, "Admin", "admin@example.com", UserRole.ADMINISTRATOR)
+        reporter = _create_user(db, "Reporter", "rep@example.com", UserRole.REVIEWER)
+        report = _create_report(db, reporter.user_id, "review", 42, "Spam")
+        db.commit()
+
+        client.put(
+            f"/api/reports/{report.report_id}",
+            json={"status": "dismissed"},
+            cookies=auth_cookies(admin),
+        )
+        actions = {e.action for e in db.query(AuditLog).all()}
+        assert "report.dismissed" in actions
+
+    def test_resolve_report_non_admin_returns_403(
+        self, client: TestClient, db: Session
+    ) -> None:
+        reviewer = _create_user(db, "Rev", "rev@example.com", UserRole.REVIEWER)
+        reporter = _create_user(db, "Reporter", "rep@example.com", UserRole.REVIEWER)
+        report = _create_report(db, reporter.user_id, "review", 42, "Spam")
+        db.commit()
+
+        response = client.put(
+            f"/api/reports/{report.report_id}",
+            json={"status": "reviewed"},
+            cookies=auth_cookies(reviewer),
+        )
+        assert response.status_code == 403
+
+    def test_resolve_report_unauthenticated_returns_401(
+        self, client: TestClient, db: Session
+    ) -> None:
+        reporter = _create_user(db, "Reporter", "rep@example.com", UserRole.REVIEWER)
+        report = _create_report(db, reporter.user_id, "review", 42, "Spam")
+        db.commit()
+
+        response = client.put(
+            f"/api/reports/{report.report_id}", json={"status": "reviewed"}
+        )
+        assert response.status_code == 401
+
+    def test_resolve_nonexistent_report_returns_404(
+        self, client: TestClient, db: Session
+    ) -> None:
+        admin = _create_user(db, "Admin", "admin@example.com", UserRole.ADMINISTRATOR)
+        db.commit()
+        response = client.put(
+            "/api/reports/99999",
+            json={"status": "reviewed"},
+            cookies=auth_cookies(admin),
+        )
+        assert response.status_code == 404
+
+    def test_resolve_report_invalid_status_returns_422(
+        self, client: TestClient, db: Session
+    ) -> None:
+        admin = _create_user(db, "Admin", "admin@example.com", UserRole.ADMINISTRATOR)
+        reporter = _create_user(db, "Reporter", "rep@example.com", UserRole.REVIEWER)
+        report = _create_report(db, reporter.user_id, "review", 42, "Spam")
+        db.commit()
+
+        response = client.put(
+            f"/api/reports/{report.report_id}",
+            json={"status": "open"},
+            cookies=auth_cookies(admin),
+        )
+        assert response.status_code == 422
+
+
 # ---------- Helpers ----------
 
 

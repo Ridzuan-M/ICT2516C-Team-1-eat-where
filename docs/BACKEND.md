@@ -16,7 +16,7 @@ security controls, data layer, and development workflow.
 | Database | **MySQL 8.0** | System of record; least-privilege app user (§9.3) |
 | Cache / Session | **Redis 7** | Password-protected, internal-only |
 | Runtime | **Docker** (python:3.12-slim) | Non-root user, no `.pyc` pollution |
-| Tests | **pytest + httpx** | 77 tests; SQLite in-memory for CI speed; configurable for MySQL |
+| Tests | **pytest + httpx** | 84 tests; SQLite in-memory for CI speed; configurable for MySQL |
 
 ---
 
@@ -90,6 +90,7 @@ have **no host port bindings** and are reachable only over the private
 |--------|------|------|----|-------------|
 | `POST` | `/api/reports` | Session | — | Report a review or restaurant |
 | `GET` | `/api/reports` | Admin | — | List all reports (moderation queue) |
+| `PUT` | `/api/reports/{id}` | Admin | SR-11 | Resolve a report (`status`: reviewed/dismissed) |
 
 ---
 
@@ -161,7 +162,7 @@ The `eatwhere_app` MySQL user has `SELECT, INSERT, UPDATE, DELETE` only — no D
 ```bash
 cd backend
 pip install -r requirements-dev.txt
-pytest -q                          # 77 passed, 1 skipped
+pytest -q                          # 84 passed, 1 skipped
 pytest -v --tb=short               # verbose with short tracebacks
 pytest tests/test_reviews.py -v    # single module
 ```

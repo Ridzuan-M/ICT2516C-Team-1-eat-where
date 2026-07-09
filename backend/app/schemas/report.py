@@ -20,6 +20,12 @@ class ReportCreate(BaseModel):
     details: str | None = Field(default=None, max_length=2000)
 
 
+class ReportUpdate(BaseModel):
+    """Admin action to resolve a report (mark reviewed or dismissed)."""
+
+    status: str = Field(pattern=r"^(reviewed|dismissed)$")
+
+
 # ---- Response schemas ----
 
 
