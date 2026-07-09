@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import log_action
 from app.core.database import get_db
-from app.core.redis_client import revoke_jti
+from app.core.redis_client import clear_rate, get_rate, incr_rate, revoke_jti
 from app.core.security import (
     create_access_token,
     decode_access_token,
@@ -25,6 +25,11 @@ from app.models.user import User, UserRole, UserStatus
 from app.schemas.user import UserCreate, UserLogin, UserOut
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+# App-layer login throttle (SR-03): lock an account after this many failed
+# attempts within the rolling window (seconds).
+LOGIN_MAX_FAILURES = 5
+LOGIN_FAILURE_WINDOW = 900  # 15 minutes
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
@@ -81,11 +86,23 @@ def login(
     """Authenticate with email + password (FR-AM05).
 
     Generic error message prevents account enumeration (SR-03, SR-09).
-    On success, sets the JWT session cookie.
+    App-layer per-account throttle (SR-03) complements Nginx's per-IP limit
+    to blunt distributed credential brute-force. On success, sets the JWT
+    session cookie.
     """
+    fail_key = f"login_fail:{payload.email.lower()}"
+
+    # Too many recent failures for this account → lock out temporarily.
+    if get_rate(fail_key) >= LOGIN_MAX_FAILURES:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed attempts. Try again later.",
+        )
+
     user = db.query(User).filter(User.email == payload.email).first()
 
     if not user or not verify_password(payload.password, user.password):
+        incr_rate(fail_key, LOGIN_FAILURE_WINDOW)
         # Log failed attempt (no user_id — we don't know who).
         log_action(db, user_id=None, action="user.login.failed", target_type="user")
         db.commit()
@@ -107,6 +124,8 @@ def login(
         target_type="user",
         target_id=user.user_id,
     )
+
+    clear_rate(fail_key)  # reset throttle on successful auth
 
     token = create_access_token(subject=str(user.user_id), role=_role_str(user))
     _set_auth_cookie(response, token)

@@ -127,6 +127,37 @@ class TestLogin:
         )
         assert response.status_code == 401
 
+    def test_login_throttles_after_repeated_failures(
+        self, client: TestClient, db: Session, monkeypatch
+    ) -> None:
+        # SR-03: lock an account after LOGIN_MAX_FAILURES bad attempts.
+        from app.core.security import hash_password
+
+        counters: dict[str, int] = {}
+        monkeypatch.setattr("app.api.auth.get_rate", lambda k: counters.get(k, 0))
+        monkeypatch.setattr(
+            "app.api.auth.incr_rate",
+            lambda k, w: counters.__setitem__(k, counters.get(k, 0) + 1),
+        )
+        monkeypatch.setattr("app.api.auth.clear_rate", lambda k: counters.pop(k, None))
+
+        user = User(
+            name="Judy",
+            email="judy@example.com",
+            password=hash_password("Securepass123"),
+            role=UserRole.REVIEWER,
+            status=UserStatus.ACTIVE,
+        )
+        db.add(user)
+        db.commit()
+
+        bad = {"email": "judy@example.com", "password": "wrongpassword"}
+        for _ in range(5):
+            assert client.post("/api/auth/login", json=bad).status_code == 401
+        # 6th attempt is throttled — even the correct password is refused.
+        good = {"email": "judy@example.com", "password": "Securepass123"}
+        assert client.post("/api/auth/login", json=good).status_code == 429
+
     def test_login_hidden_user_returns_401(
         self, client: TestClient, db: Session
     ) -> None:

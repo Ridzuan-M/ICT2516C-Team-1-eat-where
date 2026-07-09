@@ -68,6 +68,47 @@ def cache_set(key: str, value: Any, ttl: int = 60) -> None:
         pass
 
 
+def incr_rate(key: str, window: int) -> int:
+    """Increment a rolling counter and return its new value (SR-03).
+
+    Sets the TTL to `window` seconds on the first hit. Returns 0 if Redis is
+    unavailable so callers fail open (never lock users out on an outage).
+    """
+    client = _get_client()
+    if client is None:
+        return 0
+    try:
+        n = int(client.incr(key))
+        if n == 1:
+            client.expire(key, window)
+        return n
+    except Exception:
+        return 0
+
+
+def get_rate(key: str) -> int:
+    """Return the current counter value for `key`, or 0 on miss/error."""
+    client = _get_client()
+    if client is None:
+        return 0
+    try:
+        raw = client.get(key)
+        return int(raw) if raw is not None else 0
+    except Exception:
+        return 0
+
+
+def clear_rate(key: str) -> None:
+    """Reset a rate-limit counter (e.g. after a successful login)."""
+    client = _get_client()
+    if client is None:
+        return
+    try:
+        client.delete(key)
+    except Exception:  # nosec B110 — graceful degradation if Redis is unavailable
+        pass
+
+
 def revoke_jti(jti: str, ttl: int) -> None:
     """Add a token id to the logout denylist (SR-02).
 
