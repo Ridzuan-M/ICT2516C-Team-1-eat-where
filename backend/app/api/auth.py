@@ -5,14 +5,21 @@ JWT is set as an HttpOnly, SameSite=Strict cookie (SR-02).
 Rate limiting is enforced by Nginx (SR-03).
 """
 
+from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_action
 from app.core.database import get_db
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.redis_client import revoke_jti
+from app.core.security import (
+    create_access_token,
+    decode_access_token,
+    hash_password,
+    verify_password,
+)
 from app.dependencies.auth import JWT_COOKIE, get_current_user
 from app.models.user import User, UserRole, UserStatus
 from app.schemas.user import UserCreate, UserLogin, UserOut
@@ -87,10 +94,10 @@ def login(
             detail="Invalid email or password.",
         )
 
-    if user.status == UserStatus.DEACTIVATED:
+    if user.status != UserStatus.ACTIVE:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Account has been deactivated.",
+            detail="Account is not active.",
         )
 
     log_action(
@@ -113,8 +120,22 @@ def logout(
     response: Response,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
+    token: Annotated[str | None, Cookie(alias=JWT_COOKIE)] = None,
 ) -> None:
-    """Clear the session cookie — logout (SR-02)."""
+    """Clear the session cookie and revoke the token (SR-02)."""
+    # Denylist this token's jti for its remaining lifetime so it cannot be
+    # reused after logout, even though JWTs are otherwise stateless.
+    if token:
+        try:
+            claims = decode_access_token(token)
+            jti = claims.get("jti")
+            exp = int(claims.get("exp", 0))
+            ttl = exp - int(datetime.now(UTC).timestamp())
+            if jti:
+                revoke_jti(jti, ttl)
+        except ValueError:
+            pass
+
     log_action(
         db,
         user_id=user.user_id,

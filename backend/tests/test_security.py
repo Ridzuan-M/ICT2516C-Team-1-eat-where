@@ -1,6 +1,21 @@
-"""Unit tests for password hashing primitives (SR-01)."""
+"""Unit tests for password hashing primitives (SR-01) and JWT config (SR-02)."""
 
+import pytest
+from pydantic import ValidationError
+
+from app.core.config import Settings
 from app.core.security import hash_password, verify_password
+
+
+@pytest.mark.parametrize("bad_key", ["", "short", "a" * 31])
+def test_empty_or_short_jwt_secret_is_rejected(bad_key: str) -> None:
+    # SR-02: refuse to start with a missing/weak signing key (forgery risk).
+    with pytest.raises(ValidationError):
+        Settings(JWT_SECRET_KEY=bad_key)
+
+
+def test_strong_jwt_secret_is_accepted() -> None:
+    Settings(JWT_SECRET_KEY="a" * 32)
 
 
 def test_hash_is_salted_and_not_plaintext() -> None:

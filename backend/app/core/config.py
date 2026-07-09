@@ -3,6 +3,7 @@
 Secrets are never hardcoded — they come from the .env file at runtime.
 """
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -29,6 +30,17 @@ class Settings(BaseSettings):
     # ---- App ----
     ENVIRONMENT: str = "development"
     ALLOWED_ORIGINS: str = "https://localhost"
+
+    @field_validator("JWT_SECRET_KEY")
+    @classmethod
+    def _secret_must_be_strong(cls, v: str) -> str:
+        """Fail fast on a missing/weak signing key (SR-02, SR-10)."""
+        if len(v) < 32:
+            raise ValueError(
+                "JWT_SECRET_KEY must be set and at least 32 characters "
+                "(generate with: openssl rand -hex 32)."
+            )
+        return v
 
     @property
     def database_url(self) -> str:

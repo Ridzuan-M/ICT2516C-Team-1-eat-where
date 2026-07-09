@@ -22,6 +22,7 @@ from fastapi import Cookie, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.redis_client import is_jti_revoked
 from app.core.security import decode_access_token
 from app.models.user import User, UserStatus
 
@@ -71,11 +72,19 @@ def get_current_user(
             detail="Invalid session.",
         )
 
-    user = db.get(User, user_id)
-    if user is None or user.status == UserStatus.DEACTIVATED:
+    # Reject tokens revoked at logout (SR-02).
+    jti = claims.get("jti")
+    if jti and is_jti_revoked(jti):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Account not found or deactivated.",
+            detail="Session has been logged out.",
+        )
+
+    user = db.get(User, user_id)
+    if user is None or user.status != UserStatus.ACTIVE:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Account not found or not active.",
         )
 
     return user

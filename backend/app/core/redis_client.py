@@ -68,6 +68,32 @@ def cache_set(key: str, value: Any, ttl: int = 60) -> None:
         pass
 
 
+def revoke_jti(jti: str, ttl: int) -> None:
+    """Add a token id to the logout denylist (SR-02).
+
+    TTL should be the token's remaining lifetime so the entry expires with
+    the token. Fails open if Redis is unavailable (token still self-expires).
+    """
+    client = _get_client()
+    if client is None or ttl <= 0:
+        return
+    try:
+        client.setex(f"denylist:{jti}", ttl, "1")
+    except Exception:  # nosec B110 — graceful degradation if Redis is unavailable
+        pass
+
+
+def is_jti_revoked(jti: str) -> bool:
+    """Return True only if the token id is on the logout denylist (SR-02)."""
+    client = _get_client()
+    if client is None:
+        return False
+    try:
+        return client.exists(f"denylist:{jti}") == 1
+    except Exception:
+        return False
+
+
 def cache_delete_pattern(pattern: str) -> None:
     """Delete all keys matching a glob pattern using SCAN (safe for production)."""
     client = _get_client()
