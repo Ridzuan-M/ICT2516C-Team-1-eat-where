@@ -57,6 +57,3 @@ def decode_access_token(token: str) -> dict:
         raise ValueError(
             f"An unexpected error occurred during token decoding: {str(exc)}"
         ) from exc
-    return jwt.decode(
-        token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
-    )
