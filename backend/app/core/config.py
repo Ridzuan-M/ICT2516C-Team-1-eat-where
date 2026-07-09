@@ -42,6 +42,14 @@ class Settings(BaseSettings):
             )
         return v
 
+    @field_validator("MYSQL_PASSWORD", "REDIS_PASSWORD")
+    @classmethod
+    def _password_must_be_set(cls, v: str, info) -> str:
+        """Fail fast rather than run with a blank DB/Redis password (SR-10)."""
+        if not v:
+            raise ValueError(f"{info.field_name} must be set (no empty default).")
+        return v
+
     @property
     def database_url(self) -> str:
         """SQLAlchemy connection URL for the least-privilege app user."""

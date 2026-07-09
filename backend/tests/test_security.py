@@ -18,6 +18,13 @@ def test_strong_jwt_secret_is_accepted() -> None:
     Settings(JWT_SECRET_KEY="a" * 32)
 
 
+@pytest.mark.parametrize("field", ["MYSQL_PASSWORD", "REDIS_PASSWORD"])
+def test_empty_db_or_redis_password_is_rejected(field: str) -> None:
+    # SR-10: refuse to start with a blank DB/Redis password.
+    with pytest.raises(ValidationError):
+        Settings(JWT_SECRET_KEY="a" * 32, **{field: ""})
+
+
 def test_hash_is_salted_and_not_plaintext() -> None:
     pw = "Securepass123"
     h1 = hash_password(pw)
