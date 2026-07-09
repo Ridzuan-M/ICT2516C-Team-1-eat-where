@@ -98,7 +98,9 @@ def get_restaurant(
         return JSONResponse(content=cached)
 
     restaurant = db.get(Restaurant, restaurant_id)
-    if not restaurant:
+    # Hidden = moderated out of public view; 404 so its existence isn't
+    # confirmed to guests (SR-07). The list endpoint already excludes these.
+    if not restaurant or restaurant.status == RestaurantStatus.HIDDEN:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Restaurant not found."
         )

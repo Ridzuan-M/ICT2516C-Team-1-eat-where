@@ -218,6 +218,33 @@ class TestSearchFilter:
         assert response.json() == []  # no name literally contains '%'
 
 
+class TestHiddenVisibility:
+    """SR-07: hidden restaurants are not publicly visible via any read path."""
+
+    def test_hidden_restaurant_detail_returns_404(
+        self, client: TestClient, db: Session
+    ) -> None:
+        merchant = _create_user(db, "M12", "m12@example.com", UserRole.MERCHANT)
+        r = _create_restaurant(db, "Secret Spot", "Fusion", merchant.user_id)
+        r.status = RestaurantStatus.HIDDEN
+        db.commit()
+
+        assert client.get(f"/api/restaurants/{r.restaurant_id}").status_code == 404
+
+    def test_hidden_restaurant_excluded_from_list(
+        self, client: TestClient, db: Session
+    ) -> None:
+        merchant = _create_user(db, "M13", "m13@example.com", UserRole.MERCHANT)
+        _create_restaurant(db, "Visible One", "Thai", merchant.user_id)
+        hidden = _create_restaurant(db, "Hidden One", "Thai", merchant.user_id)
+        hidden.status = RestaurantStatus.HIDDEN
+        db.commit()
+
+        names = [r["restaurant_name"] for r in client.get("/api/restaurants").json()]
+        assert "Visible One" in names
+        assert "Hidden One" not in names
+
+
 # ---------- Helpers ----------
 
 
