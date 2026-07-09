@@ -92,7 +92,6 @@ def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Account has been deactivated.",
         )
-
     log_action(
         db,
         user_id=user.user_id,
