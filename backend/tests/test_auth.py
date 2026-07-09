@@ -84,9 +84,9 @@ class TestLogin:
     def test_login_valid_credentials_returns_200(
         self, client: TestClient, db: Session
     ) -> None:
-        import bcrypt
+        from app.core.security import hash_password
 
-        pw_hash = bcrypt.hashpw(b"Securepass123", bcrypt.gensalt()).decode()
+        pw_hash = hash_password("Securepass123")
         user = User(
             name="Frank",
             email="frank@example.com",
@@ -109,9 +109,9 @@ class TestLogin:
     def test_login_wrong_password_returns_401(
         self, client: TestClient, db: Session
     ) -> None:
-        import bcrypt
+        from app.core.security import hash_password
 
-        pw_hash = bcrypt.hashpw(b"Securepass123", bcrypt.gensalt()).decode()
+        pw_hash = hash_password("Securepass123")
         user = User(
             name="Grace",
             email="grace@example.com",
