@@ -20,7 +20,7 @@ beforeEach(() => {
         restaurant_name: "Tampines Tom Yum",
         cuisine_type: "Thai",
         location: "Tampines",
-        rating: 4.8,
+        avg_rating: 4.8,
         description: "Spicy and cheap.",
         lat: 1.35,
         lng: 103.9,
@@ -48,5 +48,5 @@ test("shows the restaurant and its reviews", async () => {
   expect(await screen.findByText("Tampines Tom Yum")).toBeInTheDocument();
   expect(screen.getByText(/best tom yum/i)).toBeInTheDocument();
   // guest (user: null) sees the prompt, not the write form
-  expect(screen.getByText(/log in to write a review/i)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /log in/i })).toBeInTheDocument();
 });
