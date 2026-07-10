@@ -154,9 +154,12 @@ class TestLogin:
         bad = {"email": "judy@example.com", "password": "wrongpassword"}
         for _ in range(5):
             assert client.post("/api/auth/login", json=bad).status_code == 401
-        # 6th attempt is throttled — even the correct password is refused.
+        # 6th attempt is throttled — even the correct password is refused,
+        # and a Retry-After header tells the client how long to wait.
         good = {"email": "judy@example.com", "password": "Securepass123"}
-        assert client.post("/api/auth/login", json=good).status_code == 429
+        locked = client.post("/api/auth/login", json=good)
+        assert locked.status_code == 429
+        assert "Retry-After" in locked.headers
 
     def test_login_hidden_user_returns_401(
         self, client: TestClient, db: Session

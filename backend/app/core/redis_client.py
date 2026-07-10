@@ -98,6 +98,18 @@ def get_rate(key: str) -> int:
         return 0
 
 
+def ttl_rate(key: str) -> int:
+    """Return seconds remaining on a rate-limit counter (0 if none/unknown)."""
+    client = _get_client()
+    if client is None:
+        return 0
+    try:
+        ttl = int(client.ttl(key))
+        return ttl if ttl > 0 else 0
+    except Exception:
+        return 0
+
+
 def clear_rate(key: str) -> None:
     """Reset a rate-limit counter (e.g. after a successful login)."""
     client = _get_client()

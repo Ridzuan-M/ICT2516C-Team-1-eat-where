@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import log_action, request_meta
 from app.core.database import get_db
-from app.core.redis_client import clear_rate, get_rate, incr_rate, revoke_jti
+from app.core.redis_client import clear_rate, get_rate, incr_rate, revoke_jti, ttl_rate
 from app.core.security import (
     create_access_token,
     decode_access_token,
@@ -97,9 +97,11 @@ def login(
 
     # Too many recent failures for this account → lock out temporarily.
     if get_rate(fail_key) >= LOGIN_MAX_FAILURES:
+        retry_after = ttl_rate(fail_key) or LOGIN_FAILURE_WINDOW
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many failed attempts. Try again later.",
+            headers={"Retry-After": str(retry_after)},
         )
 
     user = db.query(User).filter(User.email == payload.email).first()
