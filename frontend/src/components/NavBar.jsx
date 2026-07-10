@@ -19,7 +19,8 @@ export default function NavBar() {
   return (
     <nav className={styles.nav}>
       <Link to="/" className={styles.brand}>
-        <span aria-hidden="true">🍜</span> Eat Where?
+        <img src="/EatWhereLogo.png" alt="Eat Where? Logo" className={styles.logo} />
+        <span className={styles.brandText}>Eat Where?</span>
       </Link>
 
       <NavLink to="/" end className={linkClass}>

@@ -20,6 +20,15 @@
   text-decoration: none;
 }
 
+.logo {
+  width: 70px;
+  height: 70px;
+  max-width: 70px;
+  max-height: 70px;
+  object-fit: contain;
+  display: inline-block;
+}
+
 .link {
   color: var(--text-muted);
   font-size: 14px;
