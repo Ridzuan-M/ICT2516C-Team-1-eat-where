@@ -22,16 +22,44 @@ directly, including reproduction steps and affected files. Do not disclose publi
 
 The full set of security requirements (SR-01 to SR-11) and their implementation is
 documented in *Report 1: Secure Software Requirement Analysis and Design*. Key controls:
-| ID | Control |
-|----|---------|
-| SR-01 | bcrypt password hashing |
-| SR-02 | JWT in HttpOnly cookies, session expiry |
-| SR-03 | Rate limiting on auth endpoints (Nginx) |
-| SR-04 | Pydantic validation + parameterized queries (SQLAlchemy) |
-| SR-05 | RBAC + object-level ownership checks |
-| SR-06 | Admin privilege control |
-| SR-07 | Unauthenticated access restriction |
-| SR-08 | DoS protection (rate limit, query timeout, Redis cache) |
-| SR-09 | Secure frontend design (no secrets/tokens in DOM/URL) |
-| SR-10 | Secrets management & code separation |
-| SR-11 | Audit logging of privileged actions |
+| ID | Security Requirement | Implementation | References |
+|----|----------------------|----------------|------------|
+| SR-01 | Secure Password Storage | bcrypt password hashing | FR-AM01, FR-AM03, FR-AM05, NFR-01 |
+| SR-02 | Session Management | JWT in HttpOnly cookies with session expiry | FR-AM05, NFR-01 |
+| SR-03 | Rate Limiting on Login & Registration | Rate limiting on authentication endpoints (Nginx) | FR-AM01, FR-AM05 |
+| SR-04 | Input Validation & Sanitisation | Pydantic validation and SQLAlchemy parameterized queries | FR-AM01, FR-AM03, FR-RV01 |
+| SR-05 | Authorisation & Access Control (RBAC) | RBAC with object-level ownership checks | FR-AM02, FR-AM03, FR-AM04, FR-RV01 |
+| SR-06 | Administrator Privilege Control | Server-side administrator privilege enforcement | FR-AM04, FR-RV01 |
+| SR-07 | Unauthenticated Access Restriction | Restrict unauthenticated users to read-only access | FR-AM02, FR-RV02, FR-RV03 |
+| SR-08 | DoS Protection & Caching | Rate limiting, query timeout, and Redis response caching | NFR-02 |
+| SR-09 | Secure Frontend Design | No secrets or session tokens exposed in the DOM or URL | NFR-03 |
+| SR-10 | Secrets Management & Code Separation | Runtime `.env` configuration with no hardcoded secrets | NFR-01 |
+| SR-11 | Audit Logging | Audit logging of authentication and privileged administrative actions | FR-AM04, FR-AM05, FR-RV01 |
+
+## Functional Requirements Reference
+
+### Account Management
+
+| ID | Requirement |
+|----|-------------|
+| FR-AM01 | User Registration (Create) |
+| FR-AM02 | View Profile (Read) |
+| FR-AM03 | Update Profile (Update) |
+| FR-AM04 | Delete Account (Delete) |
+| FR-AM05 | User Login |
+
+### Core Features
+
+| ID | Requirement |
+|----|-------------|
+| FR-RV01 | Write & Manage Reviews |
+| FR-RV02 | Search & Filter Restaurants |
+| FR-RV03 | Restaurant Maps |
+
+## Non-Functional Requirements Reference
+
+| ID | Category | Requirement |
+|----|----------|-------------|
+| NFR-01 | Security | Authentication & Session Management |
+| NFR-02 | Performance | Response Time |
+| NFR-03 | Usability | Responsive Design |
