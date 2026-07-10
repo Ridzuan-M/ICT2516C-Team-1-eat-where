@@ -1,11 +1,18 @@
 """Security helpers for password hashing and JWT handling (SR-01, SR-02)."""
 
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import bcrypt
 import jwt
 from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
 from app.core.config import settings
+
+_BLOCKLIST_PATH = Path(__file__).parent / "blocklist.txt"
+BLOCKLIST: set[str] = set()
+if _BLOCKLIST_PATH.exists():
+    with _BLOCKLIST_PATH.open(encoding="utf-8", errors="ignore") as _f:
+        BLOCKLIST = {line.strip().lower() for line in _f if line.strip()}
 
 
 def hash_password(plain_password: str) -> str:

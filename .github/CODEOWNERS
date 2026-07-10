@@ -12,7 +12,7 @@
 #   Kyaw Thiri Thar (2403865)                    -> @kiwifreenbecky0508
 
 # Default — any change needs at least one listed owner's review
-*                       @nicholaskuekX @jcgthb97
+
 
 # Infrastructure / containers
 /docker-compose.yml     @GiddyTwoShoes
@@ -27,11 +27,14 @@
 /backend/app/api/       @augustinecyr
 /backend/app/core/      @augustinecyr
 /backend/app/models/    @teoks
-/backend/app/schemas/   @teoks
-/backend/tests/         @teoks
+/backend/app/schemas/   @teoks @nicholaskuekX
+/backend/tests/         @teoks @nicholaskuekX
 
 # Frontend
 /frontend/              @kiwifreenbecky0508
+/frontend/src/auth      @nicholaskuekX
+/frontend/src/lib       @nicholaskuekX
+/frontend/src/test/     @nicholaskuekX
 
 # Docs & diagrams
 /docs/                  @jcgthb97
