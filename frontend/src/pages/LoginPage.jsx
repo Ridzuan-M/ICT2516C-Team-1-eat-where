@@ -70,21 +70,33 @@ export default function LoginPage() {
     setServerError("");
     if (!validateForm()) return;
 
-    const sanitizedEmail = String(form.email || "").replace(/[\u200B-\u200D\u2060\uFEFF]/g, "");
+    const sanitizedEmail = String(form.email || "")
+      .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "")
+      .trim()
+      .toLowerCase();
+
     setSubmitting(true);
     try {
       if (mode === "login") {
         await login(sanitizedEmail, form.password);
       } else {
         await register({
-          name: form.name,
+          name: form.name.trim(),
           email: sanitizedEmail,
           password: form.password,
           role: form.role,
         });
       }
       navigate("/profile");
-    } catch {
+    } catch (err) {
+      if (mode === "register" && err?.status === 409) {
+        setErrors((prev) => ({
+          ...prev,
+          email: "An account with this email already exists.",
+        }));
+        setForm((f) => ({ ...f, password: "" }));
+        return;
+      }
       setServerError(
         mode === "login"
           ? "Invalid email or password."

@@ -11,6 +11,21 @@
 - Align frontend validation more closely with backend `UserCreate` rules (frontend is UX-only; the backend remains the authoritative validator and enforces all security requirements).
 - These changes improve user experience by surfacing invalid input earlier and reducing unnecessary API requests; there are no backend or API behavior changes.
 
+### Minor backend validation enhancement
+
+- Trim leading/trailing whitespace from names in `UserCreate` before validation and storage.
+- Trim whitespace and normalize email addresses to lowercase in `UserCreate` before validation.
+- Trim whitespace and normalize email addresses to lowercase in `UserLogin` before authentication.
+- Trim names and normalize email addresses consistently in `UserUpdate`.
+- These normalizations improve data consistency and prevent duplicate email variations caused by whitespace or casing; they align backend behavior with the frontend UX.
+- No API contract changes and no database schema changes — this is an internal validation/normalization improvement only.
+
+### Registration UX improvement
+
+- Show a field-specific validation message when a registration email is already registered (HTTP 409 Conflict) instead of a generic authentication error.
+- Clear the password field after a failed registration attempt while preserving the user's non-sensitive input (e.g., name and email), allowing correction without re-entering all information.
+- This is a user experience and validation improvement; there are no API contract or backend behavior changes.
+
 ## 2026-07-09
 
 ### Authentication UX and validation improvements
