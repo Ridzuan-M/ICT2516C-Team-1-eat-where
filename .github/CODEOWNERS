@@ -28,11 +28,12 @@
 /backend/app/core/      @augustinecyr
 /backend/app/models/    @teoks
 /backend/app/schemas/   @teoks @nicholaskuekX
-/backend/tests/         @teoks
+/backend/tests/         @teoks @nicholaskuekX
 
 # Frontend
 /frontend/              @kiwifreenbecky0508
 /frontend/src/auth      @nicholaskuekX
+/frontend/test/         @nicholaskuekX
 
 # Docs & diagrams
 /docs/                  @jcgthb97

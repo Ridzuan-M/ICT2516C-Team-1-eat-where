@@ -26,6 +26,12 @@
 - Clear the password field after a failed registration attempt while preserving the user's non-sensitive input (e.g., name and email), allowing correction without re-entering all information.
 - This is a user experience and validation improvement; there are no API contract or backend behavior changes.
 
+### Test maintenance
+
+- Updated frontend and backend tests to match the current password validation rule requiring at least 16 characters.
+- Replaced outdated test passwords such as `longenough` and `Securepass123` with valid 16+ character values and adjusted expectations from the old 8-character rule.
+- This is a test-only change with no runtime behavior impact.
+
 ## 2026-07-09
 
 ### Authentication UX and validation improvements
