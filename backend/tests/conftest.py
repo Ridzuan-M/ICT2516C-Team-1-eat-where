@@ -11,7 +11,9 @@ isolation without manual cleanup.
 import os
 
 # Must be set BEFORE app is imported so config picks up the value.
-os.environ.setdefault("JWT_SECRET_KEY", "test-secret-key-for-pytest-only")
+os.environ.setdefault(
+    "JWT_SECRET_KEY", "test-secret-key-for-pytest-only-0123456789abcdef"
+)
 os.environ.setdefault("MYSQL_PASSWORD", "test")
 os.environ.setdefault("REDIS_PASSWORD", "test")
 

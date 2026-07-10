@@ -6,10 +6,11 @@
 const BASE = import.meta.env.VITE_API_BASE || "/api";
 
 export class ApiError extends Error {
-  constructor(status, message = "Request failed") {
+  constructor(status, message = "Request failed", retryAfter = null) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.retryAfter = retryAfter; // seconds, from Retry-After (429s)
   }
 }
 
@@ -43,7 +44,9 @@ async function request(path, { method = "GET", body, headers } = {}) {
       window.dispatchEvent(new Event("auth:unauthorized"));
     }
     // Central, generic error handling — never surface raw server errors (SR-09).
-    throw new ApiError(res.status);
+    const retryHeader = res.headers.get("Retry-After");
+    const retryAfter = retryHeader ? parseInt(retryHeader, 10) : null;
+    throw new ApiError(res.status, "Request failed", retryAfter);
   }
   return res.status === 204 ? null : res.json();
 }

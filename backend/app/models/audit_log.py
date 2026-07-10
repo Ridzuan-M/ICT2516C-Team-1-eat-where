@@ -25,6 +25,9 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(100), nullable=False)
     target_type: Mapped[str | None] = mapped_column(String(50))
     target_id: Mapped[int | None] = mapped_column(Integer)
+    # Source of the action, for forensics / non-repudiation (SR-11).
+    ip_address: Mapped[str | None] = mapped_column(String(45))  # IPv4/IPv6
+    user_agent: Mapped[str | None] = mapped_column(String(255))
     timestamp: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     def __repr__(self) -> str:

@@ -1,5 +1,8 @@
 """Security helpers for password hashing and JWT handling (SR-01, SR-02)."""
 
+import base64
+import hashlib
+import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -15,28 +18,33 @@ if _BLOCKLIST_PATH.exists():
         BLOCKLIST = {line.strip().lower() for line in _f if line.strip()}
 
 
+def _prehash(plain_password: str) -> bytes:
+    """Reduce any password to a fixed 44-byte token before bcrypt (SR-01)."""
+    digest = hashlib.sha256(plain_password.encode()).digest()
+    return base64.b64encode(digest)
+
+
 def hash_password(plain_password: str) -> str:
     """Return a bcrypt hash of a plaintext password (SR-01)."""
-    return bcrypt.hashpw(plain_password.encode(), bcrypt.gensalt()).decode()
+    return bcrypt.hashpw(_prehash(plain_password), bcrypt.gensalt()).decode()
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a plaintext password against a stored bcrypt hash (SR-01)."""
-    return bcrypt.checkpw(plain_password.encode(), hashed_password.encode())
+    try:
+        return bcrypt.checkpw(_prehash(plain_password), hashed_password.encode())
+    except ValueError:
+        return False
 
 
 def create_access_token(
     subject: str, role: str, expires_delta: timedelta | None = None
 ) -> str:
-    """Create a signed, expiring JWT for an authenticated user (SR-02).
-
-    Encodes subject (user id), the role claim used by RBAC, and an expiry (exp).
-    Signed with settings.JWT_SECRET_KEY / settings.JWT_ALGORITHM.
-    """
+    """Create a signed, expiring JWT for an authenticated user (SR-02)."""
     expire = datetime.now(UTC) + (
         expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
-    payload = {"sub": subject, "role": role, "exp": expire}
+    payload = {"sub": subject, "role": role, "exp": expire, "jti": uuid.uuid4().hex}
     return jwt.encode(
         payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM
     )

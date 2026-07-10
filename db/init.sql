@@ -80,6 +80,8 @@ CREATE TABLE IF NOT EXISTS audit_log (
     action      VARCHAR(100) NOT NULL,
     target_type VARCHAR(50),
     target_id   INT,
+    ip_address  VARCHAR(45),
+    user_agent  VARCHAR(255),
     timestamp   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_audit_user
         FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE SET NULL,

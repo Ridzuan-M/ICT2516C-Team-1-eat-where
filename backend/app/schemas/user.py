@@ -18,16 +18,27 @@ class UserCreate(BaseModel):
 
     name: str = Field(min_length=1, max_length=255)
     email: EmailStr = Field(max_length=255)
-    password: str = Field(min_length=8, max_length=128)
+    password: str = Field(min_length=16, max_length=128)
     role: str = Field(default="reviewer", pattern=r"^(reviewer|merchant)$")
 
     @field_validator("password")
     @classmethod
     def password_not_weak(cls, v: str) -> str:
         from app.core.security import BLOCKLIST
+
         if v.lower() in BLOCKLIST:
             raise ValueError("Password is too common.")
         return v
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def normalize_name(cls, v: str) -> str:
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower() if isinstance(v, str) else v
 
 
 class UserLogin(BaseModel):
@@ -36,6 +47,11 @@ class UserLogin(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1)  # non-empty; verify against hash
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower() if isinstance(v, str) else v
+
 
 class UserUpdate(BaseModel):
     """Fields a user can update on their own profile (FR-AM03)."""
@@ -43,7 +59,17 @@ class UserUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     email: EmailStr | None = Field(default=None, max_length=255)
     bio: str | None = Field(default=None, max_length=500)
-    password: str | None = Field(default=None, min_length=8, max_length=128)
+    password: str | None = Field(default=None, min_length=16, max_length=128)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def normalize_name(cls, v: str | None) -> str | None:
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: str | None) -> str | None:
+        return v.strip().lower() if isinstance(v, str) else v
 
 
 class AdminUserPatch(BaseModel):
