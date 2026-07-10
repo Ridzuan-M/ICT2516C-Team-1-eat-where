@@ -54,7 +54,7 @@ class TestRegister:
         payload = {
             "name": "Carol",
             "email": "carol@example.com",
-            "password": "short",  # less than 8 chars
+            "password": "short",  # less than 16 chars
         }
         response = client.post("/api/auth/register", json=payload)
         assert response.status_code == 422
