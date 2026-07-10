@@ -6,16 +6,24 @@ export function required(value, label = "This field") {
 }
 
 export function email(value) {
-  const normalized = String(value || "").replace(/[\u200B-\u200D\u2060\uFEFF]/g, "");
+  const normalized = String(value || "")
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "")
+    .trim();
+
+  if (!normalized) return "Email is required.";
+  if (normalized.length > 255) return "Email must be 255 characters or fewer.";
+
   const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return re.test(normalized) ? null : "Enter a valid email address.";
 }
 
 export function password(value) {
-  return String(value || "").length >= 16
-    ? null
-    : "Password must be at least 16 characters.";
+  const len = String(value || "").length;
+  if (len < 16) return "Password must be at least 16 characters.";
+  if (len > 128) return "Password must be 128 characters or fewer.";
+  return null;
 }
+
 
 export function rating(value) {
   const n = Number(value);
