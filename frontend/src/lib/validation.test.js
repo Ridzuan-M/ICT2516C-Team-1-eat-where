@@ -8,8 +8,9 @@ test("email validator", () => {
 });
 
 test("password validator", () => {
-  expect(password("longenough")).toBeNull();
-  expect(password("short")).toMatch(/8 characters/);
+  expect(password("StrongPassword123!")).toBeNull();
+  expect(password("short")).toMatch(/16 characters/);
+  expect(password("a".repeat(129))).toMatch(/128 characters/);
 });
 
 test("rating validator", () => {

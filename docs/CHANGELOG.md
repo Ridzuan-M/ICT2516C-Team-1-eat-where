@@ -29,7 +29,8 @@
 ### Test maintenance
 
 - Updated frontend and backend tests to match the current password validation rule requiring at least 16 characters.
-- Replaced outdated test passwords such as `longenough` and `Securepass123` with valid 16+ character values and adjusted expectations from the old 8-character rule.
+- Added a valid 16+ character password case to the frontend validator test and replaced outdated passwords such as `longenough` and `Securepass123` with current test values.
+- Adjusted expectations from the old 8-character rule to the current 16-character rule.
 - This is a test-only change with no runtime behavior impact.
 
 ## 2026-07-09

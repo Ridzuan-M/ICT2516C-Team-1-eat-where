@@ -33,7 +33,8 @@
 # Frontend
 /frontend/              @kiwifreenbecky0508
 /frontend/src/auth      @nicholaskuekX
-/frontend/test/         @nicholaskuekX
+/frontend/src/lib       @nicholaskuekX
+/frontend/src/test/     @nicholaskuekX
 
 # Docs & diagrams
 /docs/                  @jcgthb97
