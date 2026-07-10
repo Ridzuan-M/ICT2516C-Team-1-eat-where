@@ -59,7 +59,7 @@ class UserUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     email: EmailStr | None = Field(default=None, max_length=255)
     bio: str | None = Field(default=None, max_length=500)
-    password: str | None = Field(default=None, min_length=8, max_length=128)
+    password: str | None = Field(default=None, min_length=16, max_length=128)
 
     @field_validator("name", mode="before")
     @classmethod

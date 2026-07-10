@@ -36,6 +36,11 @@ def _detail_cache_key(restaurant_id: int) -> str:
     return f"restaurants:{restaurant_id}"
 
 
+def _escape_like(term: str) -> str:
+    """Escape LIKE metacharacters so user input can't inject wildcards (SR-04)."""
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 # ---------------------------------------------------------------------------
 # Public read endpoints (SR-07: unauthenticated access allowed).
 # ---------------------------------------------------------------------------
@@ -44,9 +49,15 @@ def _detail_cache_key(restaurant_id: int) -> str:
 @router.get("", response_model=list[RestaurantOut])
 def list_restaurants(
     db: Annotated[Session, Depends(get_db)],
-    q: Annotated[str | None, Query(description="Search by name")] = None,
-    cuisine_type: Annotated[str | None, Query(description="Filter by cuisine")] = None,
-    location: Annotated[str | None, Query(description="Filter by location")] = None,
+    q: Annotated[
+        str | None, Query(max_length=100, description="Search by name")
+    ] = None,
+    cuisine_type: Annotated[
+        str | None, Query(max_length=100, description="Filter by cuisine")
+    ] = None,
+    location: Annotated[
+        str | None, Query(max_length=100, description="Filter by location")
+    ] = None,
 ) -> list[Restaurant] | JSONResponse:
     """List restaurants with optional search/filter (FR-RV02). Cached (SR-08)."""
     cache_key = _list_cache_key(q, cuisine_type, location)
@@ -56,11 +67,15 @@ def list_restaurants(
 
     stmt = db.query(Restaurant).filter(Restaurant.status != "hidden")
     if q:
-        stmt = stmt.filter(Restaurant.restaurant_name.ilike(f"%{q}%"))
+        stmt = stmt.filter(
+            Restaurant.restaurant_name.ilike(f"%{_escape_like(q)}%", escape="\\")
+        )
     if cuisine_type:
         stmt = stmt.filter(Restaurant.cuisine_type == cuisine_type)
     if location:
-        stmt = stmt.filter(Restaurant.location.ilike(f"%{location}%"))
+        stmt = stmt.filter(
+            Restaurant.location.ilike(f"%{_escape_like(location)}%", escape="\\")
+        )
 
     results = stmt.order_by(Restaurant.restaurant_name).all()
     cache_set(
@@ -83,7 +98,9 @@ def get_restaurant(
         return JSONResponse(content=cached)
 
     restaurant = db.get(Restaurant, restaurant_id)
-    if not restaurant:
+    # Hidden = moderated out of public view; 404 so its existence isn't
+    # confirmed to guests (SR-07). The list endpoint already excludes these.
+    if not restaurant or restaurant.status == RestaurantStatus.HIDDEN:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Restaurant not found."
         )

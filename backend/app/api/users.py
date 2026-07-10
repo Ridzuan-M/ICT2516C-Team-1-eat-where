@@ -6,10 +6,10 @@ The session cookie identifies the user; no URL parameter is needed (SR-09).
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
-from app.core.audit import log_action
+from app.core.audit import log_action, request_meta
 from app.core.database import get_db
 from app.core.security import hash_password
 from app.dependencies.auth import get_current_user
@@ -30,13 +30,15 @@ def get_profile(
 @router.put("/api/profile", response_model=UserOut)
 def update_profile(
     payload: UserUpdate,
+    request: Request,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> User:
     """Update the authenticated user's profile (FR-AM03).
 
     Only provided fields are changed. Email uniqueness is enforced.
-    Password is re-hashed if provided.
+    Password is re-hashed if provided. Credential-changing edits are audited
+    (SR-11).
     """
     if payload.email is not None and payload.email != user.email:
         existing = db.query(User).filter(User.email == payload.email).first()
@@ -53,6 +55,19 @@ def update_profile(
         user.bio = payload.bio
     if payload.password is not None:
         user.password = hash_password(payload.password)  # SR-01
+
+    meta = request_meta(request)
+    # Password changes are the most takeover-relevant event — log them
+    # distinctly (SR-11).
+    action = "user.password_change" if payload.password is not None else "user.update"
+    log_action(
+        db,
+        user_id=user.user_id,
+        action=action,
+        target_type="user",
+        target_id=user.user_id,
+        **meta,
+    )
 
     db.commit()
     db.refresh(user)

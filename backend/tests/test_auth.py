@@ -4,7 +4,6 @@ Covers: registration, login, logout, duplicate email rejection,
 weak password rejection, and missing-field validation (SR-04).
 """
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -55,7 +54,7 @@ class TestRegister:
         payload = {
             "name": "Carol",
             "email": "carol@example.com",
-            "password": "short",  # less than 8 chars
+            "password": "short",  # less than 16 chars
         }
         response = client.post("/api/auth/register", json=payload)
         assert response.status_code == 422
@@ -84,9 +83,9 @@ class TestLogin:
     def test_login_valid_credentials_returns_200(
         self, client: TestClient, db: Session
     ) -> None:
-        import bcrypt
+        from app.core.security import hash_password
 
-        pw_hash = bcrypt.hashpw(b"Securepass123456", bcrypt.gensalt()).decode()
+        pw_hash = hash_password("Securepass123456")
         user = User(
             name="Frank",
             email="frank@example.com",
@@ -109,9 +108,9 @@ class TestLogin:
     def test_login_wrong_password_returns_401(
         self, client: TestClient, db: Session
     ) -> None:
-        import bcrypt
+        from app.core.security import hash_password
 
-        pw_hash = bcrypt.hashpw(b"Securepass123456", bcrypt.gensalt()).decode()
+        pw_hash = hash_password("Securepass123456")
         user = User(
             name="Grace",
             email="grace@example.com",
@@ -128,6 +127,59 @@ class TestLogin:
         )
         assert response.status_code == 401
 
+    def test_login_throttles_after_repeated_failures(
+        self, client: TestClient, db: Session, monkeypatch
+    ) -> None:
+        # SR-03: lock an account after LOGIN_MAX_FAILURES bad attempts.
+        from app.core.security import hash_password
+
+        counters: dict[str, int] = {}
+        monkeypatch.setattr("app.api.auth.get_rate", lambda k: counters.get(k, 0))
+        monkeypatch.setattr(
+            "app.api.auth.incr_rate",
+            lambda k, w: counters.__setitem__(k, counters.get(k, 0) + 1),
+        )
+        monkeypatch.setattr("app.api.auth.clear_rate", lambda k: counters.pop(k, None))
+
+        user = User(
+            name="Judy",
+            email="judy@example.com",
+            password=hash_password("Securepass123"),
+            role=UserRole.REVIEWER,
+            status=UserStatus.ACTIVE,
+        )
+        db.add(user)
+        db.commit()
+
+        bad = {"email": "judy@example.com", "password": "wrongpassword"}
+        for _ in range(5):
+            assert client.post("/api/auth/login", json=bad).status_code == 401
+        # 6th attempt is throttled — even the correct password is refused.
+        good = {"email": "judy@example.com", "password": "Securepass123"}
+        assert client.post("/api/auth/login", json=good).status_code == 429
+
+    def test_login_hidden_user_returns_401(
+        self, client: TestClient, db: Session
+    ) -> None:
+        # SR-02: only ACTIVE accounts may authenticate; HIDDEN is blocked too.
+        from app.core.security import hash_password
+
+        user = User(
+            name="Heidi",
+            email="heidi@example.com",
+            password=hash_password("Securepass123"),
+            role=UserRole.REVIEWER,
+            status=UserStatus.HIDDEN,
+        )
+        db.add(user)
+        db.commit()
+
+        response = client.post(
+            "/api/auth/login",
+            json={"email": "heidi@example.com", "password": "Securepass123"},
+        )
+        assert response.status_code == 401
+
     def test_login_nonexistent_email_returns_401(self, client: TestClient) -> None:
         response = client.post(
             "/api/auth/login",
@@ -140,10 +192,61 @@ class TestLogin:
         assert response.status_code == 422
 
 
-@pytest.mark.skip(reason="Requires cookie-based session; router must set Set-Cookie")
 class TestLogout:
-    """Logout should clear the session cookie."""
+    """Logout clears the session cookie and revokes the token (SR-02)."""
 
-    def test_logout_returns_204(self, client: TestClient) -> None:
-        response = client.post("/api/auth/logout")
+    def _make_user(self, db: Session) -> User:
+        from app.core.security import hash_password
+
+        user = User(
+            name="Ivan",
+            email="ivan@example.com",
+            password=hash_password("Securepass123"),
+            role=UserRole.REVIEWER,
+            status=UserStatus.ACTIVE,
+        )
+        db.add(user)
+        db.commit()
+        return user
+
+    def test_logout_returns_204(self, client: TestClient, db: Session) -> None:
+        from tests.conftest import auth_cookies, csrf_header
+
+        user = self._make_user(db)
+        response = client.post(
+            "/api/auth/logout", cookies=auth_cookies(user), headers=csrf_header()
+        )
         assert response.status_code == 204
+
+    def test_logout_revokes_token(
+        self, client: TestClient, db: Session, monkeypatch
+    ) -> None:
+        # Replace the Redis denylist with an in-memory set (Redis is not
+        # available in tests) so we can prove the revocation path works.
+        from app.dependencies.auth import JWT_COOKIE
+        from tests.conftest import auth_cookies, csrf_header
+
+        store: set[str] = set()
+        monkeypatch.setattr("app.api.auth.revoke_jti", lambda jti, ttl: store.add(jti))
+        monkeypatch.setattr(
+            "app.dependencies.auth.is_jti_revoked", lambda jti: jti in store
+        )
+
+        user = self._make_user(db)
+        cookies = auth_cookies(user)
+
+        # Token works before logout.
+        assert client.get("/api/profile", cookies=cookies).status_code == 200
+
+        # Log out with that token.
+        assert (
+            client.post(
+                "/api/auth/logout", cookies=cookies, headers=csrf_header()
+            ).status_code
+            == 204
+        )
+
+        # Re-sending the SAME token must now be rejected (revoked, not just
+        # cookie-cleared).
+        assert client.get("/api/profile", cookies=cookies).status_code == 401
+        assert JWT_COOKIE in cookies
