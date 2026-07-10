@@ -97,10 +97,24 @@ export default function LoginPage() {
         setForm((f) => ({ ...f, password: "" }));
         return;
       }
+      if (err?.status === 429) {
+        const secs = err.retryAfter;
+        const wait =
+          secs && secs > 60
+            ? `about ${Math.ceil(secs / 60)} minute(s)`
+            : secs
+              ? `about ${secs} second(s)`
+              : "a while";
+        setServerError(
+          `Too many failed attempts. Please wait ${wait} before trying again.`,
+        );
+        setForm((f) => ({ ...f, password: "" }));
+        return;
+      }
       setServerError(
         mode === "login"
           ? "Invalid email or password."
-          : "Could not create your account. Password must not be common and be at least 8 characters.",
+          : "Could not create your account. Password must not be common and be at least 16 characters.",
       );
       setForm((f) => ({ ...f, password: "" }));
     } finally {
