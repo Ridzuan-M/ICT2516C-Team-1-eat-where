@@ -25,9 +25,20 @@ class UserCreate(BaseModel):
     @classmethod
     def password_not_weak(cls, v: str) -> str:
         from app.core.security import BLOCKLIST
+
         if v.lower() in BLOCKLIST:
             raise ValueError("Password is too common.")
         return v
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def normalize_name(cls, v: str) -> str:
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower() if isinstance(v, str) else v
 
 
 class UserLogin(BaseModel):
@@ -35,6 +46,11 @@ class UserLogin(BaseModel):
 
     email: EmailStr
     password: str = Field(min_length=1)  # non-empty; verify against hash
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower() if isinstance(v, str) else v
 
 
 class UserUpdate(BaseModel):
@@ -44,6 +60,16 @@ class UserUpdate(BaseModel):
     email: EmailStr | None = Field(default=None, max_length=255)
     bio: str | None = Field(default=None, max_length=500)
     password: str | None = Field(default=None, min_length=8, max_length=128)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def normalize_name(cls, v: str | None) -> str | None:
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: str | None) -> str | None:
+        return v.strip().lower() if isinstance(v, str) else v
 
 
 class AdminUserPatch(BaseModel):

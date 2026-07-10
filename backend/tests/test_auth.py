@@ -17,7 +17,7 @@ class TestRegister:
         payload = {
             "name": "Alice",
             "email": "alice@example.com",
-            "password": "Securepass123",
+            "password": "Securepass123456",
             "role": "reviewer",
         }
         response = client.post("/api/auth/register", json=payload)
@@ -45,7 +45,7 @@ class TestRegister:
         payload = {
             "name": "Bob2",
             "email": "bob@example.com",
-            "password": "Securepass123",
+            "password": "Securepass123456",
         }
         response = client.post("/api/auth/register", json=payload)
         assert response.status_code == 409
@@ -62,7 +62,7 @@ class TestRegister:
     def test_register_missing_name_returns_422(self, client: TestClient) -> None:
         payload = {
             "email": "dave@example.com",
-            "password": "Securepass123",
+            "password": "Securepass123456",
         }
         response = client.post("/api/auth/register", json=payload)
         assert response.status_code == 422
@@ -71,7 +71,7 @@ class TestRegister:
         payload = {
             "name": "Eve",
             "email": "not-an-email",
-            "password": "Securepass123",
+            "password": "Securepass123456",
         }
         response = client.post("/api/auth/register", json=payload)
         assert response.status_code == 422
@@ -85,7 +85,7 @@ class TestLogin:
     ) -> None:
         from app.core.security import hash_password
 
-        pw_hash = hash_password("Securepass123")
+        pw_hash = hash_password("Securepass123456")
         user = User(
             name="Frank",
             email="frank@example.com",
@@ -98,7 +98,7 @@ class TestLogin:
 
         response = client.post(
             "/api/auth/login",
-            json={"email": "frank@example.com", "password": "Securepass123"},
+            json={"email": "frank@example.com", "password": "Securepass123456"},
         )
         assert response.status_code == 200
         data = response.json()
@@ -110,7 +110,7 @@ class TestLogin:
     ) -> None:
         from app.core.security import hash_password
 
-        pw_hash = hash_password("Securepass123")
+        pw_hash = hash_password("Securepass123456")
         user = User(
             name="Grace",
             email="grace@example.com",
