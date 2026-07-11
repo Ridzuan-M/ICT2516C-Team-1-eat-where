@@ -37,9 +37,12 @@ export function AuthProvider({ children }) {
   }
 
   async function register(payload) {
-    const u = await api.post("/auth/register", payload);
-    setUser(u);
-    return u;
+    const result = await api.post("/auth/register", payload);
+    // New accounts are created as "pending" and require admin approval.
+    // The backend returns a message, NOT a user object, and NO JWT cookie
+    // is set — so we must NOT call setUser() here.  Return the result so
+    // the caller can show the pending-approval notification.
+    return result;
   }
 
   async function logout() {

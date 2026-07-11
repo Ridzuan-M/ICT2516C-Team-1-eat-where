@@ -38,6 +38,7 @@ export default function LoginPage() {
   const [form, setForm] = useState({ name: "", email: "", password: "", role: "reviewer" });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const update = (field) => (e) => {
@@ -79,6 +80,7 @@ export default function LoginPage() {
     try {
       if (mode === "login") {
         await login(sanitizedEmail, form.password);
+        navigate("/profile");
       } else {
         await register({
           name: form.name.trim(),
@@ -86,8 +88,14 @@ export default function LoginPage() {
           password: form.password,
           role: form.role,
         });
+        // New accounts require admin approval — don't log in or redirect.
+        setSuccessMsg(
+          "Account created! An administrator must approve your account " +
+          "before you can log in. You will be notified once approved.",
+        );
+        setForm((f) => ({ ...f, name: "", email: "", password: "" }));
+        setErrors({});
       }
-      navigate("/profile");
     } catch (err) {
       if (mode === "register" && err?.status === 409) {
         setErrors((prev) => ({
@@ -127,6 +135,7 @@ export default function LoginPage() {
     setForm((f) => ({ ...f, password: "" }));
     setErrors({});
     setServerError("");
+    setSuccessMsg("");
   }
 
   return (
@@ -166,6 +175,12 @@ export default function LoginPage() {
         {serverError && (
           <p role="alert" className={styles.server}>
             {serverError}
+          </p>
+        )}
+
+        {successMsg && (
+          <p className={styles.success}>
+            {successMsg}
           </p>
         )}
 

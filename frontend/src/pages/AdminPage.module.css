@@ -30,3 +30,58 @@
   color: var(--text-muted);
   font-weight: 500;
 }
+
+/* Pending user rows get a subtle amber background to stand out */
+.pendingRow {
+  background: #fffdf0;
+}
+
+/* Status badges */
+.status_pending {
+  background: #fefcbf;
+  color: #975a16;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.status_active {
+  color: #2f855a;
+  font-weight: 600;
+}
+.status_deactivated {
+  color: var(--text-muted);
+}
+
+/* Green "Approve" button for pending users */
+.approveBtn {
+  background: var(--success, #2f855a);
+  color: #fff;
+  border: none;
+  padding: 4px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.approveBtn:hover {
+  background: #276749;
+}
+
+.dateCell {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+.monoCell {
+  font-family: "SF Mono", "Fira Code", monospace;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.uaCell {
+  font-size: 11px;
+  color: var(--text-muted);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

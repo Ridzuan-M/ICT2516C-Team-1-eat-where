@@ -26,6 +26,7 @@ class UserRole(str, Enum):
 
 class UserStatus(str, Enum):
     ACTIVE = "active"
+    PENDING = "pending"
     HIDDEN = "hidden"
     DEACTIVATED = "deactivated"
 
@@ -44,8 +45,8 @@ class User(Base):
     )
     bio: Mapped[str | None] = mapped_column(Text)
     status: Mapped[UserStatus] = mapped_column(
-        SAEnum("active", "hidden", "deactivated"),
-        default=UserStatus.ACTIVE,
+        SAEnum("active", "pending", "hidden", "deactivated"),
+        default=UserStatus.PENDING,
         nullable=False,
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

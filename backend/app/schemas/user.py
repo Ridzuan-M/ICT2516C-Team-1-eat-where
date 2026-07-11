@@ -78,7 +78,9 @@ class AdminUserPatch(BaseModel):
     role: str | None = Field(
         default=None, pattern=r"^(reviewer|merchant|administrator)$"
     )
-    status: str | None = Field(default=None, pattern=r"^(active|hidden|deactivated)$")
+    status: str | None = Field(
+        default=None, pattern=r"^(active|pending|hidden|deactivated)$"
+    )
 
 
 # ---- Response schemas ----
@@ -97,3 +99,12 @@ class UserOut(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class AdminUserOut(UserOut):
+    """Extended user view for the admin dashboard — includes registration
+    metadata from the audit log to help spot spam / suspicious sign-ups."""
+
+    registered_at: datetime | None = None
+    registration_ip: str | None = None
+    registration_ua: str | None = None
