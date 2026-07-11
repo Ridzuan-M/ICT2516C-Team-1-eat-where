@@ -200,6 +200,50 @@ class TestSearchFilter:
         assert len(data) == 1
         assert data[0]["restaurant_name"] == "Golden Wok"
 
+    def test_overlong_search_term_returns_422(self, client: TestClient) -> None:
+        # SR-04: bound query length to prevent expensive unbounded scans.
+        response = client.get("/api/restaurants?q=" + "a" * 101)
+        assert response.status_code == 422
+
+    def test_like_wildcard_is_treated_literally(
+        self, client: TestClient, db: Session
+    ) -> None:
+        # SR-04: "%" must match a literal percent, not act as a wildcard.
+        merchant = _create_user(db, "M11", "m11@example.com", UserRole.MERCHANT)
+        _create_restaurant(db, "Golden Wok", "Chinese", merchant.user_id)
+        db.commit()
+
+        response = client.get("/api/restaurants?q=%25")  # URL-encoded '%'
+        assert response.status_code == 200
+        assert response.json() == []  # no name literally contains '%'
+
+
+class TestHiddenVisibility:
+    """SR-07: hidden restaurants are not publicly visible via any read path."""
+
+    def test_hidden_restaurant_detail_returns_404(
+        self, client: TestClient, db: Session
+    ) -> None:
+        merchant = _create_user(db, "M12", "m12@example.com", UserRole.MERCHANT)
+        r = _create_restaurant(db, "Secret Spot", "Fusion", merchant.user_id)
+        r.status = RestaurantStatus.HIDDEN
+        db.commit()
+
+        assert client.get(f"/api/restaurants/{r.restaurant_id}").status_code == 404
+
+    def test_hidden_restaurant_excluded_from_list(
+        self, client: TestClient, db: Session
+    ) -> None:
+        merchant = _create_user(db, "M13", "m13@example.com", UserRole.MERCHANT)
+        _create_restaurant(db, "Visible One", "Thai", merchant.user_id)
+        hidden = _create_restaurant(db, "Hidden One", "Thai", merchant.user_id)
+        hidden.status = RestaurantStatus.HIDDEN
+        db.commit()
+
+        names = [r["restaurant_name"] for r in client.get("/api/restaurants").json()]
+        assert "Visible One" in names
+        assert "Hidden One" not in names
+
 
 # ---------- Helpers ----------
 

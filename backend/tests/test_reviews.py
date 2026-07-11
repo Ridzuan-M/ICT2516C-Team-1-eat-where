@@ -136,6 +136,19 @@ class TestListReviews:
         assert response.status_code == 200
         assert response.json() == []
 
+    def test_reviews_for_hidden_restaurant_excluded(
+        self, client: TestClient, db: Session
+    ) -> None:
+        # SR-07: reviews for a hidden restaurant must not appear publicly.
+        reviewer, restaurant = _setup_reviewer_and_restaurant(db)
+        _create_review(db, reviewer.user_id, restaurant.restaurant_id, 5, "Amazing!")
+        restaurant.status = RestaurantStatus.HIDDEN
+        db.commit()
+
+        response = client.get(f"/api/reviews?restaurant_id={restaurant.restaurant_id}")
+        assert response.status_code == 200
+        assert response.json() == []
+
 
 # ---------- Update ----------
 

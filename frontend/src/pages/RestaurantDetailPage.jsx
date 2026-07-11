@@ -79,7 +79,11 @@ export default function RestaurantDetailPage() {
       </div>
       <p className={styles.desc}>{restaurant.description}</p>
 
-      <MapView lat={restaurant.lat} lng={restaurant.lng} name={restaurant.restaurant_name} />
+      <MapView
+        lat={restaurant.latitude}
+        lng={restaurant.longitude}
+        name={restaurant.restaurant_name}
+      />
 
       <h3 className={styles.section}>Reviews</h3>
       {reviews.length === 0 && <p className={styles.note}>No reviews yet.</p>}

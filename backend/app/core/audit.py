@@ -11,20 +11,18 @@ from sqlalchemy.orm import Session
 from app.models.audit_log import AuditLog
 
 
-def request_meta(request: Request) -> dict[str, str | None]:
-    """Extract IP address and User-Agent from a FastAPI Request.
+def request_meta(request: Request | None) -> dict[str, str | None]:
+    """Extract source IP and user-agent from a request for audit records.
 
-    Respects X-Forwarded-For when behind a reverse proxy (Nginx).
+    Behind Nginx the real client IP is in X-Real-IP (set by our proxy);
+    fall back to the socket peer. Splat into log_action(..., **request_meta(r)).
     """
-    client_ip = (
-        request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
-        or request.client.host if request.client
-        else None
+    if request is None:
+        return {"ip_address": None, "user_agent": None}
+    ip = request.headers.get("x-real-ip") or (
+        request.client.host if request.client else None
     )
-    return {
-        "ip_address": client_ip,
-        "user_agent": request.headers.get("User-Agent"),
-    }
+    return {"ip_address": ip, "user_agent": request.headers.get("user-agent")}
 
 
 def log_action(
@@ -37,16 +35,16 @@ def log_action(
     ip_address: str | None = None,
     user_agent: str | None = None,
 ) -> None:
-    """Write an immutable audit record (SR-11).
+    """Write an audit record (SR-11).
 
     Args:
-        db: Active database session (flushed immediately).
+        db: Active database session (the row is flushed; the caller commits).
         user_id: The user who performed the action (None if system/anonymous).
         action: Short description (e.g. 'user.register', 'review.delete').
         target_type: The kind of object affected (e.g. 'user', 'review').
         target_id: The id of the affected object.
-        ip_address: Client IP address (from request_meta).
-        user_agent: Client User-Agent header (from request_meta).
+        ip_address: Source IP of the actor (see request_meta).
+        user_agent: Client user-agent of the actor (see request_meta).
     """
     entry = AuditLog(
         user_id=user_id,
@@ -57,4 +55,4 @@ def log_action(
         user_agent=user_agent,
     )
     db.add(entry)
-    db.flush()  # ensure it lands even if the caller later rolls back
+    db.flush()

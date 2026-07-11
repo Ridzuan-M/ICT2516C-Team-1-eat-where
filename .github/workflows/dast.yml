@@ -16,7 +16,7 @@ jobs:
     name: ZAP baseline scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Start the application stack
         run: |
@@ -32,16 +32,20 @@ jobs:
 
       - name: ZAP baseline scan
         run: |
-          docker run --network host -v "$PWD":/zap/wrk/:rw \
+          # ZAP runs as uid 1000 and must write into the mounted work dir, so
+          # give it a world-writable folder (a bare $PWD mount is not writable
+          # by that user -> the report is never produced).
+          mkdir -p zap-out && chmod 777 zap-out
+          docker run --network host -v "$PWD/zap-out":/zap/wrk/:rw \
             ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
             -t https://localhost -r zap-report.html -I
 
       - name: Upload ZAP report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: zap-report
-          path: zap-report.html
+          path: zap-out/zap-report.html
 
       - name: Tear down the stack
         if: always()

@@ -8,14 +8,15 @@ any write so clients always see fresh data.
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from app.core.audit import log_action
+from app.core.audit import log_action, request_meta
 from app.core.database import get_db
 from app.core.redis_client import cache_delete_pattern, cache_get, cache_set
 from app.dependencies.auth import get_current_user
+from app.models.restaurant import Restaurant, RestaurantStatus
 from app.models.review import Review, ReviewStatus
 from app.models.user import User
 from app.schemas.review import ReviewCreate, ReviewOut, ReviewUpdate
@@ -46,7 +47,13 @@ def list_reviews(
     if cached is not None:
         return JSONResponse(content=cached)
 
-    stmt = db.query(Review).filter(Review.status == ReviewStatus.PUBLISHED)
+    # Exclude reviews for restaurants hidden from public view (SR-07).
+    stmt = (
+        db.query(Review)
+        .join(Restaurant, Review.restaurant_id == Restaurant.restaurant_id)
+        .filter(Review.status == ReviewStatus.PUBLISHED)
+        .filter(Restaurant.status != RestaurantStatus.HIDDEN)
+    )
     if restaurant_id is not None:
         stmt = stmt.filter(Review.restaurant_id == restaurant_id)
     if user_id is not None:
@@ -101,6 +108,7 @@ def create_review(
 def update_review(
     review_id: int,
     payload: ReviewUpdate,
+    request: Request,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> Review:
@@ -121,6 +129,15 @@ def update_review(
         review.rating = payload.rating
     if payload.review_text is not None:
         review.review_text = payload.review_text
+
+    log_action(
+        db,
+        user_id=user.user_id,
+        action="review.update",
+        target_type="review",
+        target_id=review.review_id,
+        **request_meta(request),
+    )
 
     db.commit()
     db.refresh(review)

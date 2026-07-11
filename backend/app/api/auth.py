@@ -37,6 +37,7 @@ LOGIN_FAILURE_WINDOW = 900  # 15 minutes
 def register(
     payload: UserCreate,
     request: Request,
+    response: Response,
     db: Annotated[Session, Depends(get_db)],
 ) -> JSONResponse:
     """Register a new account (FR-AM01).

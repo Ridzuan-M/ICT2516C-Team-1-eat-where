@@ -6,7 +6,7 @@ manage reports. Actions are recorded in the audit log (SR-11).
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_action
@@ -14,7 +14,7 @@ from app.core.database import get_db
 from app.dependencies.auth import admin_required, get_current_user
 from app.models.report import Report, ReportStatus
 from app.models.user import User
-from app.schemas.report import ReportCreate, ReportOut
+from app.schemas.report import ReportCreate, ReportOut, ReportUpdate
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
@@ -56,3 +56,30 @@ def list_reports(
 ) -> list[Report]:
     """List all reports (admin only)."""
     return db.query(Report).order_by(Report.created_at.desc()).all()
+
+
+@router.put("/{report_id}", response_model=ReportOut)
+def resolve_report(
+    report_id: int,
+    payload: ReportUpdate,
+    admin_user: Annotated[User, Depends(admin_required)],
+    db: Annotated[Session, Depends(get_db)],
+) -> Report:
+    """Resolve a report — mark it reviewed or dismissed (admin only, SR-11)."""
+    report = db.get(Report, report_id)
+    if not report:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Report not found."
+        )
+
+    report.status = ReportStatus(payload.status)
+    log_action(
+        db,
+        user_id=admin_user.user_id,
+        action=f"report.{payload.status}",
+        target_type="report",
+        target_id=report.report_id,
+    )
+    db.commit()
+    db.refresh(report)
+    return report

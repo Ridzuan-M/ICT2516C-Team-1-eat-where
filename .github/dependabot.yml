@@ -1,10 +1,13 @@
 # Automated dependency updates (§9.2 supply-chain control).
 # Weekly schedule with grouped PRs to keep noise low.
+# All updates target `dev` so bumps pass the heavy CI gate before reaching
+# `main` (the deploy branch) — never straight to production.
 version: 2
 updates:
   # ---- Backend (Python / pip) ----
   - package-ecosystem: pip
     directory: /backend
+    target-branch: dev
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -15,6 +18,7 @@ updates:
   # ---- Frontend (npm) ----
   - package-ecosystem: npm
     directory: /frontend
+    target-branch: dev
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -25,6 +29,7 @@ updates:
   # ---- GitHub Actions (workflow action versions) ----
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
     groups:
