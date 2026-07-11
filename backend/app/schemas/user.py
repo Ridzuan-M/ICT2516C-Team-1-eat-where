@@ -78,7 +78,9 @@ class AdminUserPatch(BaseModel):
     role: str | None = Field(
         default=None, pattern=r"^(reviewer|merchant|administrator)$"
     )
-    status: str | None = Field(default=None, pattern=r"^(active|pending|hidden|deactivated)$")
+    status: str | None = Field(
+        default=None, pattern=r"^(active|pending|hidden|deactivated)$"
+    )
 
 
 # ---- Response schemas ----

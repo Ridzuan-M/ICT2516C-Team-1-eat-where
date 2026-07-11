@@ -80,7 +80,7 @@ def register(
         status_code=status.HTTP_201_CREATED,
         content={
             "detail": "Registration successful. Your account is pending approval "
-                       "by an administrator.",
+            "by an administrator.",
         },
     )
 
