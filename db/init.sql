@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
     password    VARCHAR(255) NOT NULL,                       -- bcrypt hash (SR-01)
     role        ENUM('reviewer', 'merchant', 'administrator') NOT NULL DEFAULT 'reviewer',
     bio         TEXT,
-    status      ENUM('active', 'hidden', 'deactivated') NOT NULL DEFAULT 'active',
+    status      ENUM('active', 'pending', 'hidden', 'deactivated') NOT NULL DEFAULT 'pending',
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -80,6 +80,8 @@ CREATE TABLE IF NOT EXISTS audit_log (
     action      VARCHAR(100) NOT NULL,
     target_type VARCHAR(50),
     target_id   INT,
+    ip_address  VARCHAR(45),
+    user_agent  VARCHAR(255),
     timestamp   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_audit_user
         FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE SET NULL,

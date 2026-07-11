@@ -11,9 +11,9 @@ export function email(value) {
 }
 
 export function password(value) {
-  return String(value || "").length >= 8
+  return String(value || "").length >= 16
     ? null
-    : "Password must be at least 8 characters.";
+    : "Password must be at least 16 characters.";
 }
 
 export function rating(value) {

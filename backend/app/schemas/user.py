@@ -18,37 +18,27 @@ class UserCreate(BaseModel):
 
     name: str = Field(min_length=1, max_length=255)
     email: EmailStr = Field(max_length=255)
-    password: str = Field(min_length=8, max_length=128)
+    password: str = Field(min_length=16, max_length=128)
     role: str = Field(default="reviewer", pattern=r"^(reviewer|merchant)$")
 
     @field_validator("password")
     @classmethod
     def password_not_weak(cls, v: str) -> str:
-        # Common password blocklist (SR-01).
-        _BLOCKLIST = {
-            "password",
-            "password1",
-            "password123",
-            "12345678",
-            "123456789",
-            "1234567890",
-            "qwerty123",
-            "qwerty123!",
-            "letmein1",
-            "welcome1",
-            "admin1234",
-            "iloveyou1",
-        }
-        if v.lower() in _BLOCKLIST:
+        from app.core.security import BLOCKLIST
+
+        if v.lower() in BLOCKLIST:
             raise ValueError("Password is too common.")
-        # Complexity requirements: uppercase + lowercase + digit (SR-01).
-        if not any(c.isupper() for c in v):
-            raise ValueError("Password must contain at least one uppercase letter.")
-        if not any(c.islower() for c in v):
-            raise ValueError("Password must contain at least one lowercase letter.")
-        if not any(c.isdigit() for c in v):
-            raise ValueError("Password must contain at least one digit.")
         return v
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def normalize_name(cls, v: str) -> str:
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower() if isinstance(v, str) else v
 
 
 class UserLogin(BaseModel):
@@ -57,6 +47,11 @@ class UserLogin(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1)  # non-empty; verify against hash
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower() if isinstance(v, str) else v
+
 
 class UserUpdate(BaseModel):
     """Fields a user can update on their own profile (FR-AM03)."""
@@ -64,7 +59,17 @@ class UserUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     email: EmailStr | None = Field(default=None, max_length=255)
     bio: str | None = Field(default=None, max_length=500)
-    password: str | None = Field(default=None, min_length=8, max_length=128)
+    password: str | None = Field(default=None, min_length=16, max_length=128)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def normalize_name(cls, v: str | None) -> str | None:
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: str | None) -> str | None:
+        return v.strip().lower() if isinstance(v, str) else v
 
 
 class AdminUserPatch(BaseModel):
@@ -73,7 +78,7 @@ class AdminUserPatch(BaseModel):
     role: str | None = Field(
         default=None, pattern=r"^(reviewer|merchant|administrator)$"
     )
-    status: str | None = Field(default=None, pattern=r"^(active|hidden|deactivated)$")
+    status: str | None = Field(default=None, pattern=r"^(active|pending|hidden|deactivated)$")
 
 
 # ---- Response schemas ----
@@ -92,3 +97,12 @@ class UserOut(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class AdminUserOut(UserOut):
+    """Extended user view for the admin dashboard — includes registration
+    metadata from the audit log to help spot spam / suspicious sign-ups."""
+
+    registered_at: datetime | None = None
+    registration_ip: str | None = None
+    registration_ua: str | None = None

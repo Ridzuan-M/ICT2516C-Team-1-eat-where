@@ -40,6 +40,34 @@ export default function AdminPage() {
     setUsers((list) => list.map((u) => (u.user_id === userId ? { ...u, ...patch } : u)));
   }
 
+  async function approveUser(userId) {
+    await api.post(`/admin/users/${userId}/approve`);
+    setUsers((list) =>
+      list.map((u) => (u.user_id === userId ? { ...u, status: "active" } : u)),
+    );
+  }
+
+  /** Extract a short browser/OS summary from a User-Agent string. */
+  function uaSummary(ua) {
+    if (!ua) return "—";
+    const m = ua.match(/\(([^)]+)\)/);
+    const os = m ? m[1].split(";")[0]?.trim() : "";
+    const browser = ua.includes("Firefox/")
+      ? "Firefox"
+      : ua.includes("Chrome/")
+        ? "Chrome"
+        : ua.includes("Safari/")
+          ? "Safari"
+          : "";
+    return browser ? `${browser} / ${os}` : os || ua.slice(0, 40);
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    return d.toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
+  }
+
   if (loading) return <p className={styles.note}>Loading…</p>;
   if (error)
     return (
@@ -96,12 +124,15 @@ export default function AdminPage() {
             <th className={styles.cell}>Email</th>
             <th className={styles.cell}>Role</th>
             <th className={styles.cell}>Status</th>
+            <th className={styles.cell}>Registered</th>
+            <th className={styles.cell}>IP</th>
+            <th className={styles.cell}>UA</th>
             <th className={styles.cell} />
           </tr>
         </thead>
         <tbody>
           {users.map((u) => (
-            <tr key={u.user_id}>
+            <tr key={u.user_id} className={u.status === "pending" ? styles.pendingRow : ""}>
               <td className={styles.cell}>{u.name}</td>
               <td className={styles.cell}>{u.email}</td>
               <td className={styles.cell}>
@@ -119,19 +150,32 @@ export default function AdminPage() {
                   </select>
                 )}
               </td>
-              <td className={styles.cell}>{u.status}</td>
+              <td className={styles.cell}>
+                <span className={styles[`status_${u.status}`] || ""}>{u.status}</span>
+              </td>
+              <td className={`${styles.cell} ${styles.dateCell}`}>{fmtDate(u.registered_at || u.created_at)}</td>
+              <td className={`${styles.cell} ${styles.monoCell}`}>{u.registration_ip || "—"}</td>
+              <td className={`${styles.cell} ${styles.uaCell}`} title={u.registration_ua || ""}>
+                {uaSummary(u.registration_ua)}
+              </td>
               <td className={styles.cell}>
                 {u.user_id !== currentUser?.user_id && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setUserField(u.user_id, {
-                        status: u.status === "active" ? "deactivated" : "active",
-                      })
-                    }
-                  >
-                    {u.status === "active" ? "Deactivate" : "Activate"}
-                  </button>
+                  u.status === "pending" ? (
+                    <button type="button" className={styles.approveBtn} onClick={() => approveUser(u.user_id)}>
+                      Approve
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setUserField(u.user_id, {
+                          status: u.status === "active" ? "deactivated" : "active",
+                        })
+                      }
+                    >
+                      {u.status === "active" ? "Deactivate" : "Activate"}
+                    </button>
+                  )
                 )}
               </td>
             </tr>

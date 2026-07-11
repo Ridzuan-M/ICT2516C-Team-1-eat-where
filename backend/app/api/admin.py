@@ -18,7 +18,7 @@ from app.models.review import Review
 from app.models.user import User, UserRole, UserStatus
 from app.schemas.audit_log import AuditLogOut
 from app.schemas.review import ReviewOut
-from app.schemas.user import AdminUserPatch, UserOut
+from app.schemas.user import AdminUserOut, AdminUserPatch, UserOut
 
 router = APIRouter(
     prefix="/api/admin", tags=["admin"], dependencies=[Depends(admin_required)]
@@ -30,12 +30,50 @@ router = APIRouter(
 # ---------------------------------------------------------------------------
 
 
-@router.get("/users", response_model=list[UserOut])
+@router.get("/users", response_model=list[AdminUserOut])
 def list_users(
     db: Annotated[Session, Depends(get_db)],
-) -> list[User]:
-    """List all users (admin only — FR-AM04)."""
-    return db.query(User).order_by(User.user_id).all()
+) -> list[dict]:
+    """List all users with registration metadata (admin only — FR-AM04).
+
+    Joins audit_log to surface the IP address, user-agent, and exact
+    registration time so admins can spot spam / bot sign-ups without
+    needing email infrastructure.
+    """
+    users = db.query(User).order_by(User.user_id).all()
+
+    # Batch-load the "user.register" audit log entries so we can attach
+    # registration_ip / registration_ua to each user row.
+    user_ids = [u.user_id for u in users]
+    register_logs = (
+        db.query(AuditLog)
+        .filter(
+            AuditLog.user_id.in_(user_ids),
+            AuditLog.action == "user.register",
+        )
+        .all()
+    )
+    log_by_user: dict[int, AuditLog] = {log.user_id: log for log in register_logs}
+
+    result: list[dict] = []
+    for u in users:
+        row = {
+            "user_id": u.user_id,
+            "name": u.name,
+            "email": u.email,
+            "role": getattr(u.role, "value", str(u.role)),
+            "bio": u.bio,
+            "status": getattr(u.status, "value", str(u.status)),
+            "created_at": u.created_at,
+            "updated_at": u.updated_at,
+        }
+        log = log_by_user.get(u.user_id)
+        if log:
+            row["registered_at"] = log.timestamp
+            row["registration_ip"] = log.ip_address
+            row["registration_ua"] = log.user_agent
+        result.append(row)
+    return result
 
 
 @router.put("/users/{user_id}", response_model=UserOut)
@@ -86,6 +124,48 @@ def patch_user(
             target_id=target.user_id,
         )
 
+    db.commit()
+    db.refresh(target)
+    return target
+
+
+@router.post("/users/{user_id}/approve", response_model=UserOut)
+def approve_user(
+    user_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    admin_user: Annotated[User, Depends(admin_required)],
+) -> User:
+    """Approve a pending user account (SR-06).
+
+    Only a user with status 'pending' can be approved.  Self-approval is
+    blocked — an admin cannot approve their own account.
+    """
+    target = db.get(User, user_id)
+    if not target:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found."
+        )
+
+    if target.user_id == admin_user.user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrators cannot approve their own account.",
+        )
+
+    if target.status != UserStatus.PENDING:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"User is already {target.status.value}, not pending.",
+        )
+
+    target.status = UserStatus.ACTIVE
+    log_action(
+        db,
+        user_id=admin_user.user_id,
+        action="user.approve",
+        target_type="user",
+        target_id=target.user_id,
+    )
     db.commit()
     db.refresh(target)
     return target
