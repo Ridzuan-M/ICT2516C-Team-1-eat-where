@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_action, request_meta
@@ -32,17 +33,18 @@ LOGIN_MAX_FAILURES = 5
 LOGIN_FAILURE_WINDOW = 900  # 15 minutes
 
 
-@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+@router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(
     payload: UserCreate,
     request: Request,
     response: Response,
     db: Annotated[Session, Depends(get_db)],
-) -> User:
+) -> JSONResponse:
     """Register a new account (FR-AM01).
 
     Passwords are hashed with bcrypt before storage (SR-01).
-    On success, a JWT session cookie is set so the user is logged in immediately.
+    New accounts are created in 'pending' status and require admin approval
+    before they can log in. A JWT is NOT issued until approval.
     """
     # Reject duplicate emails (SR-04: validate uniqueness).
     existing = db.query(User).filter(User.email == payload.email).first()
@@ -57,7 +59,7 @@ def register(
         email=payload.email,
         password=hash_password(payload.password),
         role=UserRole(payload.role),
-        status=UserStatus.ACTIVE,
+        status=UserStatus.PENDING,
     )
     db.add(user)
     db.flush()  # get user.user_id
@@ -71,12 +73,16 @@ def register(
         **request_meta(request),
     )
 
-    # Issue JWT session cookie (SR-02).
-    token = create_access_token(subject=str(user.user_id), role=_role_str(user))
-    _set_auth_cookie(response, token)
-
     db.commit()
-    return user
+
+    # Return success but do NOT issue a JWT — the account must be approved first.
+    return JSONResponse(
+        status_code=status.HTTP_201_CREATED,
+        content={
+            "detail": "Registration successful. Your account is pending approval "
+            "by an administrator.",
+        },
+    )
 
 
 @router.post("/login", response_model=UserOut)

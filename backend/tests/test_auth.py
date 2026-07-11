@@ -23,10 +23,8 @@ class TestRegister:
         response = client.post("/api/auth/register", json=payload)
         assert response.status_code == 201
         data = response.json()
-        assert data["name"] == "Alice"
-        assert data["email"] == "alice@example.com"
-        assert data["role"] == "reviewer"
-        assert "password" not in data  # SR-09: never return password
+        assert "detail" in data
+        assert "pending approval" in data["detail"].lower()
 
     def test_register_duplicate_email_returns_409(
         self, client: TestClient, db: Session

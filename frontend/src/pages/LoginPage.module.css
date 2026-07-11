@@ -29,6 +29,16 @@
   color: var(--danger);
   margin: 0 0 var(--space-3);
 }
+.success {
+  color: var(--success, #2f855a);
+  background: var(--success-bg, #f0fff4);
+  border: 1px solid var(--success-border, #c6f6d5);
+  border-radius: 6px;
+  padding: var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-size: 14px;
+  line-height: 1.5;
+}
 .submit {
   width: 100%;
 }
