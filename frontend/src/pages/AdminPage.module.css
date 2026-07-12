@@ -12,6 +12,40 @@
   font-weight: 600;
   margin: var(--space-5) 0 var(--space-3);
 }
+/* Tabbed navigation for the admin function groups */
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid var(--border);
+  margin: 0 0 var(--space-4);
+}
+.tab {
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  padding: 8px 16px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.tab:hover {
+  color: var(--text);
+}
+.tabActive {
+  color: var(--brand, #1f4e79);
+  border-bottom-color: var(--brand, #1f4e79);
+  font-weight: 600;
+}
+.tabPanel {
+  animation: fadein 0.15s ease-in;
+}
+@keyframes fadein {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .tableWrap {
   overflow-x: auto;
 }
@@ -51,6 +85,18 @@
 }
 .status_deactivated {
   color: var(--text-muted);
+}
+.status_hidden {
+  background: #fed7d7;
+  color: #9b2c2c;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.status_closed {
+  color: var(--text-muted);
+  font-style: italic;
 }
 
 /* Green "Approve" button for pending users */
