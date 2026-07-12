@@ -6,8 +6,10 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
 import FormField from "../components/FormField.jsx";
+import ErrorMessage from "../components/ErrorMessage.jsx";
 import * as validate from "../lib/validation.js";
 import styles from "./LoginPage.module.css";
+
 
 function entropyStrength(pwd) {
   if (!pwd) return null;
@@ -172,11 +174,10 @@ export default function LoginPage() {
           </div>
         )}
 
-        {serverError && (
-          <p role="alert" className={styles.server}>
-            {serverError}
-          </p>
-        )}
+        <ErrorMessage
+          id="login-server-error"
+          message={serverError}
+        />
 
         {successMsg && (
           <p className={styles.success}>
