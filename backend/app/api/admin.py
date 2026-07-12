@@ -17,6 +17,7 @@ from app.models.restaurant import Restaurant
 from app.models.review import Review
 from app.models.user import User, UserRole, UserStatus
 from app.schemas.audit_log import AuditLogOut
+from app.schemas.restaurant import RestaurantOut
 from app.schemas.review import ReviewOut
 from app.schemas.user import AdminUserOut, AdminUserPatch, UserOut
 
@@ -195,6 +196,23 @@ def list_all_reviews(
         )
         result.append(data)
     return result
+
+
+# ---------------------------------------------------------------------------
+# Restaurant moderation
+# ---------------------------------------------------------------------------
+
+
+@router.get("/restaurants", response_model=list[RestaurantOut])
+def list_all_restaurants(
+    db: Annotated[Session, Depends(get_db)],
+) -> list[Restaurant]:
+    """List all restaurants including hidden/closed (admin moderation queue).
+
+    The public endpoint excludes hidden restaurants (SR-07); this admin-only
+    view returns every status so a moderator can hide or restore them.
+    """
+    return db.query(Restaurant).order_by(Restaurant.restaurant_name).all()
 
 
 # ---------------------------------------------------------------------------
