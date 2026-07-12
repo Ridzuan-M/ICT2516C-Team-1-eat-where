@@ -256,6 +256,46 @@ class TestAuditLog:
 # ---------- Helpers ----------
 
 
+class TestListRestaurants:
+    """FR-AM04 / SR-07: admins see every restaurant, including hidden ones."""
+
+    def test_admin_lists_all_restaurants_including_hidden(
+        self, client: TestClient, db: Session
+    ) -> None:
+        admin = _create_user(db, "Admin", "admin@example.com", UserRole.ADMINISTRATOR)
+        merchant = _create_user(db, "M", "m@example.com", UserRole.MERCHANT)
+        db.add(
+            Restaurant(
+                restaurant_name="Visible",
+                cuisine_type="Thai",
+                merchant_id=merchant.user_id,
+                status=RestaurantStatus.ACTIVE,
+            )
+        )
+        db.add(
+            Restaurant(
+                restaurant_name="HiddenOne",
+                cuisine_type="Thai",
+                merchant_id=merchant.user_id,
+                status=RestaurantStatus.HIDDEN,
+            )
+        )
+        db.commit()
+
+        resp = client.get("/api/admin/restaurants", cookies=auth_cookies(admin))
+        assert resp.status_code == 200
+        names = {r["restaurant_name"] for r in resp.json()}
+        assert names == {"Visible", "HiddenOne"}  # hidden included for moderation
+
+    def test_non_admin_cannot_list_restaurants_returns_403(
+        self, client: TestClient, db: Session
+    ) -> None:
+        reviewer = _create_user(db, "R", "r@example.com", UserRole.REVIEWER)
+        db.commit()
+        resp = client.get("/api/admin/restaurants", cookies=auth_cookies(reviewer))
+        assert resp.status_code == 403
+
+
 def _create_user(db: Session, name: str, email: str, role: UserRole) -> User:
     user = User(
         name=name,
