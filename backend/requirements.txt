@@ -1,12 +1,12 @@
 # Pinned versions for reproducible builds & supply-chain control (SR-10, §9.2).
 # Audited with pip-audit — keep current; the Security Scan workflow flags new CVEs.
-fastapi==0.139.0
-uvicorn[standard]==0.51.0
-sqlalchemy==2.0.51
+fastapi==0.141.1
+uvicorn[standard]==0.52.4
+sqlalchemy==2.0.52
 pymysql==1.2.0
-cryptography==49.0.0
-pydantic-settings==2.14.2
-pydantic[email]==2.13.4
+cryptography==50.0.1
+pydantic-settings==2.15.0
+pydantic[email]==2.13.5
 bcrypt==5.0.0
-pyjwt==2.13.0
-redis==8.0.1
+pyjwt==2.14.0
+redis==8.1.0
